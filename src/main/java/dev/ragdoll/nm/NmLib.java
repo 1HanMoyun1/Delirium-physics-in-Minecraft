@@ -26,6 +26,8 @@ public interface NmLib extends Library {
     float nm_item_world_ray(Pointer world, int id, float[] ray);
     int nm_crash_report(byte[] dir);
     int nm_last_error(byte[] buf, int len);
+    /** Active Ragdoll SDK 0.4.0+. Selects built-in numbers, tasks and a character, returning its base build. */
+    Pointer nm_build_standalone();
     /** Your GTA IV folder, its GTAIV.exe, or (patched SDK only) a numbers file nm_export_numbers wrote. */
     int nm_unlock(byte[] exePath);
     /** Patched SDK only (feat/numbers-file): writes the unlocked numbers to a small local file. */

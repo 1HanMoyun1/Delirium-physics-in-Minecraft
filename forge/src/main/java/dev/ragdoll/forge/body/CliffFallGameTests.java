@@ -17,7 +17,7 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 public final class CliffFallGameTests {
     private CliffFallGameTests() {}
 
-    @GameTest(template = "empty5x5", timeoutTicks = 55, batch = "cliff_physical_push")
+    @GameTest(template = "cliff", timeoutTicks = 55, batch = "cliff_physical_push")
     public static void shoveCarriesZombieOffTheCliff(GameTestHelper helper) {
         Zombie zombie = byCliff(helper);
         helper.runAfterDelay(3, () -> {
@@ -29,7 +29,7 @@ public final class CliffFallGameTests {
         watchFall(helper, zombie);
     }
 
-    @GameTest(template = "empty5x5", timeoutTicks = 55, batch = "cliff_vanilla_push")
+    @GameTest(template = "cliff", timeoutTicks = 55, batch = "cliff_vanilla_push")
     public static void knockbackCarriesTrackedZombieOffTheCliff(GameTestHelper helper) {
         Zombie zombie = byCliff(helper);
         helper.runAfterDelay(3, () -> {
@@ -43,7 +43,12 @@ public final class CliffFallGameTests {
 
     private static Zombie byCliff(GameTestHelper helper) {
         for (int z = 0; z < 5; z++) {
-            for (int x = 0; x < 5; x++) helper.setBlock(new BlockPos(x, 0, z), Blocks.STONE);
+            // A full knockback travels more than 8 blocks. Keep the landing clear of
+            // adjacent test structures and the roof of the underground test world.
+            for (int x = 0; x < 16; x++) {
+                helper.setBlock(new BlockPos(x, 0, z), Blocks.STONE);
+                for (int y = 1; y < 11; y++) helper.setBlock(new BlockPos(x, y, z), Blocks.AIR);
+            }
             for (int x = 0; x < 3; x++) for (int y = 1; y < 7; y++) {
                 helper.setBlock(new BlockPos(x, y, z), Blocks.STONE);
             }

@@ -64,13 +64,19 @@ public final class HostTypes {
 
    /** Keep vanilla movement and buoyancy while an intact living host is swimming. */
    public static boolean swimming(Entity entity) {
+      return Double.isFinite(swimSurface(entity));
+   }
+
+   /** Water surface for a swimming pose. Grounded hosts wade up to the physics body's depth limit. */
+   static double swimSurface(Entity entity) {
       // Sample blocks on both sides: remote entities do not reliably update vanilla fluid heights.
       // Surface swimmers can have only their feet submerged; touching a deep riverbed is not wading.
       double surface = BodyIO.waterSurface(entity.level(), new double[]{entity.getX(), entity.getY(), entity.getZ()});
       double depth = surface - entity.getY();
-      return Double.isFinite(surface) && depth > .08
-         && (!entity.onGround() || depth > entity.getBbHeight() * .35);
+      return depth > .08 && (!entity.onGround() || depth > wadingDepth(size(entity))) ? surface : Double.NaN;
    }
+
+   static double wadingDepth(BipedSize size) { return .75 * size.body * 1.5; }
 
    public static boolean usesVanillaSwimming(Entity entity) {
       return entity.getType() == EntityType.DROWNED && entity.isSwimming();

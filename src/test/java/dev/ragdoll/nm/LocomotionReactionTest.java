@@ -10,8 +10,12 @@ class LocomotionReactionTest {
         var a = McRig.walkingPose(new double[]{0,0,.75}, 0, 0, 1);
         var b = McRig.walkingPose(new double[]{0,0,.75}, 0, Math.PI, 1);
         assertTrue(Math.abs(a[McRig.R_ARM][3]-b[McRig.R_ARM][3]) > .3);
-        assertEquals(-a[McRig.R_ARM][3], a[McRig.L_ARM][3], 1e-6);
         for (var pose : new double[][][]{a,b}) {
+            // Both shoulders inherit the same running lean. Compare their local rotations.
+            double[] chestInverse = M.qConj(java.util.Arrays.copyOfRange(pose[McRig.SPINE2],3,7));
+            double[] right = M.qMul(chestInverse, java.util.Arrays.copyOfRange(pose[McRig.R_ARM],3,7));
+            double[] left = M.qMul(chestInverse, java.util.Arrays.copyOfRange(pose[McRig.L_ARM],3,7));
+            assertArrayEquals(M.qConj(right), left, 1e-6);
             for (int shoulder : new int[]{McRig.L_ARM,McRig.R_ARM}) {
                 double length=M.len(M.sub(McRig.BIND[shoulder+1],McRig.BIND[shoulder]));
                 assertEquals(length,M.len(M.sub(java.util.Arrays.copyOf(pose[shoulder+1],3),java.util.Arrays.copyOf(pose[shoulder],3))),1e-6);

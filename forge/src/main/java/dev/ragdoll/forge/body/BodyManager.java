@@ -653,8 +653,12 @@ public final class BodyManager {
         }
         trackPlayers(level);
         applyGunHits(level);
-        discoverHosts(level);
+        List<Mob> wounded = discoverHosts(level);
         bumps(level);
+        // Bumps can take over a swimmer this tick. Update only those still using animation.
+        for (Mob mob : wounded) {
+            if (mob.isAlive() && !ACTIVE.containsKey(mob)) Bleeding.tickAnimated(mob);
+        }
         List<Host> hosts = new ArrayList<>();
         List<NmBody> bodies = new ArrayList<>();
         for (Host h : List.copyOf(ACTIVE.values())) {
@@ -745,8 +749,9 @@ public final class BodyManager {
                 && other instanceof ServerPlayer player && !player.isSpectator();
     }
 
-    private static void discoverHosts(ServerLevel level) {
+    private static List<Mob> discoverHosts(ServerLevel level) {
         boolean animated = animatedLocomotion();
+        List<Mob> wounded = new ArrayList<>();
         for (Mob mob : level.getEntities(EntityTypeTest.forClass(Mob.class),
                 e -> e.isAlive() && isHost(e) && level.isPositionEntityTicking(e.blockPosition())
                         && !ACTIVE.containsKey(e) && inSimulationRange(level, e))) {
@@ -760,12 +765,16 @@ public final class BodyManager {
                         : HostEnvironment.walking(mob) || mob.onGround() && rangedTarget(mob) != null)) {
                     ensure(mob, level, true);
                 }
-                if (isAnimatedHost(mob) && !ACTIVE.containsKey(mob)) publishAnimationGait(mob);
+                if (!ACTIVE.containsKey(mob)) {
+                    if (isAnimatedHost(mob)) publishAnimationGait(mob);
+                    if (mob.getPersistentData().contains(Bleeding.KEY)) wounded.add(mob);
+                }
             } catch (RuntimeException e) {
                 RagdollForge.LOG.error("Could not take over {}", mob, e);
                 WALK_RETRY.put(mob, mob.tickCount + 60);
             }
         }
+        return wounded;
     }
 
     private static void publishAnimationGait(Mob mob) {
@@ -949,8 +958,10 @@ public final class BodyManager {
         Mob mob = h.mob;
         NmBody b = h.body;
         boolean injured = LimbInjuries.update(mob, b);
-        if (!injured && h.locomotion && b.severedMask() == 0 && (HostTypes.usesNativePose(mob) || HostTypes.swimming(mob))) return null;
+        // A cancelled equipment drop may have synchronously transferred this body to a corpse.
+        if (ACTIVE.get(mob) != h || !mob.isAlive()) return null;
         Bleeding.tick(mob,b);
+        if (!injured && h.locomotion && b.severedMask() == 0 && (HostTypes.usesNativePose(mob) || HostTypes.swimming(mob))) return null;
         if(mob.tickCount%20==0) Dismemberment.save(mob,b);
         Vec3 vanillaFeet = mob.position();
         Vec3 movement = vanillaFeet.subtract(h.lastFeet);
@@ -961,9 +972,10 @@ public final class BodyManager {
 
         double[] waterHips = b.hipsMc();
         double surface = BodyIO.waterSurface(level, waterHips);
+        double wadingDepth = HostTypes.wadingDepth(b.size());
         double floor = Double.isFinite(surface) ? b.groundHeight(waterHips[0], waterHips[2],
-                surface - b.standingHipHeight() * 1.5, surface + .01) : Double.NaN;
-        boolean wading = Double.isFinite(floor) && surface - floor <= b.standingHipHeight() * 1.5;
+                surface - wadingDepth, surface + .01) : Double.NaN;
+        boolean wading = Double.isFinite(floor) && surface - floor <= wadingDepth;
         b.setWaterLevel(!wading && !h.locomotion && b.phase == NmBody.Phase.ACTIVE ? surface : Double.NaN);
         boolean flowing = b.phase == NmBody.Phase.ACTIVE && BodyIO.applyWaterCurrent(level, b, surface);
         b.updateLivingHealth(nmHealth(mob));
@@ -1389,7 +1401,8 @@ public final class BodyManager {
         return switch (step) {
             case BALANCE_UP, BALANCE_DOWN -> canBalance ? StepWalk.BALANCE : StepWalk.GUIDED;
             case UP, DOWN -> StepWalk.GUIDED;
-            case LEVEL, BLOCKED -> StepWalk.NONE;
+            case LEVEL, BLOCKED -> mob.onGround() && HostEnvironment.nearNarrowObstacle(level, mob, h.body.size().body)
+                    && rangedTarget(mob) == null ? StepWalk.GUIDED : StepWalk.NONE;
         };
     }
 
@@ -1411,7 +1424,8 @@ public final class BodyManager {
         if (Math.abs(movement.y) > 0.02) h.lowStepUntil = mob.tickCount + 5;
         Vec3 forward = movement.multiply(1, 0, 1);
         h.body.stepSupport(HostEnvironment.v3(feet), HostEnvironment.v3(direction), forward.horizontalDistance(), mob.yBodyRot,
-                (x, z) -> HostEnvironment.treadHeight(level, mob, x, z), obstacle);
+                (x, z) -> HostEnvironment.treadHeight(level, mob, x, z), obstacle,
+                obstacle == null ? null : obstacle.body());
         h.walking = true;
         h.guided = false;
         h.slowWalkTicks = 0;
@@ -2273,6 +2287,7 @@ public final class BodyManager {
             return false;
         }
         r.commitEquipmentTransfer(host);
+        CorpseEquipment.handoffDuringRelease(mob, r);
         Wounds.transfer(mob, r);
         Bleeding.transfer(mob,r);
         if (impact != null) {

@@ -1,138 +1,67 @@
-# Installing
+# Install Active Ragdoll
 
-## Forge singleplayer on Windows
+[简体中文](#中文安装说明) · [Forge 0.4.0 release](https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/releases/tag/v0.4.0) · [Download the Windows x64 ZIP](https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/releases/download/v0.4.0/active-ragdoll-forge-0.4.0-windows-x64.zip)
 
-1. Put the Forge release JAR in your Minecraft instance's `mods` folder.
-2. On a fresh setup, create `config/activeragdoll` in the same instance and place the matching Windows x64 `delirium_physics.dll` there. Forge 0.3.9 uses the [0.3.8 SDK](https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/releases/download/v0.3.8/delirium_physics.dll). The [SDK build guide](../native-patches/README.md) covers building it from source. If you already installed both 0.3.8 files, replace just the JAR. Keep any existing configuration and local GTA IV exports.
-3. In Steam, use **Manage → Browse local files** for GTA IV. Open the subfolder that directly contains `GTAIV.exe` and copy its address from File Explorer.
-4. Open a singleplayer world. Click `/ragdoll-export` in Minecraft chat, paste the folder path, and press Enter. You can also type the command yourself. Spaces and pasted quotation marks are accepted.
+## Forge 0.4.0
+
+Use Minecraft Java 1.20.1, Forge 47.x (tested with 47.2.18), Java 17 or a compatible runtime, and Windows x64 on an x86-64-v3 CPU including AVX2 and FMA. **No GTA IV installation, export or download is needed.** The SDK includes the open replacement parameters and character. Active Ragdoll supplies the get-up poses. The separate JAR alone has no native physics engine.
+
+1. Close Minecraft and stop the server. Find the instance directory containing the `mods` and `config` folders. With an instance-isolating launcher, use that version’s own game directory.
+2. Remove the old Active Ragdoll JAR from `mods`. Keep any existing configuration and local data. Extract the [Windows x64 ZIP](https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/releases/download/v0.4.0/active-ragdoll-forge-0.4.0-windows-x64.zip) into the instance directory, allowing the SDK to be replaced. For a manual installation, download both files from the same release and place them as shown below.
+3. Launch Forge. In `logs/latest.log`, look for `Delirium Physics 100 ready (standalone`, `Rig check: 0 problem(s)` and `Get-up: built-in keyframes`. Use `/ragdoll` with command permissions to spawn a dummy.
+
+```text
+<instance>/
+  mods/active-ragdoll-forge-0.4.0.jar
+  config/activeragdoll/delirium_physics.dll
+```
+
+For multiplayer, install the matching Forge JAR on both sides. The server needs the DLL. The Windows ZIP works for singleplayer, clients hosting LAN sessions and Windows dedicated servers. Each machine running physics uses its own local SDK. No launcher, Rust toolchain or build tools are required to use the release.
+
+### Upgrading and profiles
+
+Upgrade **both the JAR and the DLL**, including when upgrading from 0.3.8 or 0.3.9. If `library=` points elsewhere, update that file or remove the override. Keep just one mod JAR. Never redistribute a private JAR, an exported folder or your configuration.
+
+The optional [properties file](activeragdoll.properties.example) goes at `config/activeragdoll/activeragdoll.properties`. Restart the entire game or server after changing profiles. A fresh setup needs no properties file.
+
+| Setting | Physics data |
+| --- | --- |
+| `profile=auto` (default) | Retains a complete old local export, including its configured `nm=` path. Otherwise uses the built-in standalone profile. A missing game path can fall back to the local numbers file. |
+| `profile=standalone` | Always uses the bundled open replacements and built-in get-up poses. Your previous export stays on disk. |
+| `profile=gta` | Explicit local mode. Missing required files produce a startup error. |
+
+The two profiles have separate tuning caches. Expect differences in body proportions, hit reactions, movement and recovery. The [source and limitations](../native-patches/standalone/README.md) describe the replacements.
+
+### Optional local export on Forge
+
+To choose the local profile, open a singleplayer world and enter the client command below with the path to your own folder containing `GTAIV.exe`. Steam Complete Edition 1.2.0.59 and 1.0.8.0 are supported export targets.
 
 ```text
 /ragdoll-export C:\SteamLibrary\steamapps\common\Grand Theft Auto IV\GTAIV
 ```
 
-The mod exports the required files from your own GTA IV installation on your computer. The locally installed SDK saves them in a new `config/activeragdoll/nm-export-…` folder and reports when the physics has started. Use Steam GTA IV: The Complete Edition 1.2.0.59 or GTA IV 1.0.8.0. The optional GTA IV get-up clips can be added separately by putting `getup.txt` in the export folder configured by `nm=`.
+A successful export creates a new `nm-export-…` directory and selects it with `profile=auto`. Restart to switch away from an already running standalone SDK. The optional `getup.txt` clips are separate. See [local data](data-setup.md) for file names and the manual setup. Keep all game-derived files on your machine.
 
-## Manual installation
+### Troubleshooting
 
-Use this procedure for a dedicated server, Fabric, or an SDK without the in-game export function.
+- **Missing SDK or missing `nm_build_standalone`** — Check that there is only one copy of the mod, the DLL is from this release and `library=` points to it. The older 0.3.8 SDK has no standalone entry point.
+- **Physics unavailable after upgrading** — Check the beginning of `latest.log`. To rule out a stale local export, use `profile=standalone` and restart. Keep the export files for local use.
+- **Wrong platform or unsupported CPU** — This release provides only the Windows x64 x86-64-v3 DLL. Check CPU compatibility before loading it. On other platforms the Windows package cannot run the physics.
+- **Checksums** — Compare the downloaded ZIP with `SHA256SUMS.txt` on the same release using `Get-FileHash -Algorithm SHA256 <file>` in PowerShell.
 
-## What you need
+## Fabric 0.3.1 and older Forge builds
 
-- **Windows x64**, **Minecraft 1.20.1** with **Forge** 47.2+ (recommended: new features land here first; TACZ
-  optional), or **Fabric Loader** 0.15+ and **Fabric API**
-- **Your own GTA IV: The Complete Edition for PC** (Steam, version 1.2.0.59, or downgraded to 1.0.8.0). Everything
-  Delirium needs is read or exported from your copy, on your computer. The Xbox 360 disc works for the export too.
-- From this mod's [Releases](../../../releases): the mod jar for your loader (`active-ragdoll-forge-<version>.jar`
-  for Forge, `active-ragdoll-<version>.jar` for Fabric) and `delirium_physics.dll`
-- From [Delirium's releases](https://github.com/PVCPC/delirium-physics/releases): `delirium-room-<version>-windows.zip`
-  (only to export your files; you don't need it afterwards)
+The published Fabric build still requires its own [matching release](https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/releases/tag/v0.3.1), Fabric Loader 0.15+, Fabric API and your local GTA IV data. Use its corresponding SDK and the [manual export instructions](data-setup.md#manual-export). Older Forge versions also require local data. Keep Forge and Fabric instances separate.
 
-Below, `<game>` is your Minecraft game folder: `.minecraft`, or `.minecraft\versions\<name>` if your launcher keeps
-each version apart.
+## 中文安装说明
 
-## Install
+**Forge 0.4.0 首次启动无需 GTA IV。** 适用于 Minecraft Java 1.20.1、Forge 47.x（测试版本 47.2.18）、Java 17 或兼容版本，以及支持 x86-64-v3（含 AVX2 和 FMA）的 Windows x64 电脑。
 
-1. Put the mod jar for your loader in `<game>\mods`.
-2. Make the folder `<game>\config\activeragdoll` and put `delirium_physics.dll` in it.
-3. **Export your files from GTA IV.** Unzip `delirium-room` and, in its folder, run (give it the folder with
-   `GTAIV.exe` in it, not the one above):
+1. 完全退出游戏或关闭服务端。打开实际的游戏实例根目录，通常能看到 `mods` 和 `config`。开启版本隔离时，请进入对应版本目录。
+2. 移走旧版 Active Ragdoll JAR。下载并解压[整合包](https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/releases/download/v0.4.0/active-ragdoll-forge-0.4.0-windows-x64.zip)到实例根目录，允许覆盖旧版 DLL。升级也要同时更换这两个文件。保留已有配置和本机导出。
+3. 确认有 `mods/active-ragdoll-forge-0.4.0.jar` 和 `config/activeragdoll/delirium_physics.dll`。单独的公开 JAR 不含原生引擎。若设置过 `library=`，也要更新它指向的 DLL。
+4. 启动后检查 `logs/latest.log`，新装应出现 `Delirium Physics 100 ready (standalone` 和 `Rig check: 0 problem(s)`。有命令权限时可用 `/ragdoll` 生成假人。联机双方需要相同版本 JAR，运行物理的服务端需要配套 DLL。
 
-   ```
-   delirium-room --game "C:\...\Grand Theft Auto IV\GTAIV" --export mod-files
-   ```
+默认 `profile=auto` 会沿用完整的旧导出。想保留旧文件并切换到独立模式，可在 `config/activeragdoll/activeragdoll.properties` 中写入 `profile=standalone`，然后完全重启。显式选择 `profile=gta` 时缺少本机文件会报错。两种模式的受击、动作和起身细节有差别。
 
-   It writes `character.xrt`, `build.txt` and `taskparams.txt` into `mod-files`. Copy the three into
-   `<game>\config\activeragdoll\nm`.
-4. In `<game>\config\activeragdoll`, make `activeragdoll.properties` (the release has an example) with your GTA IV
-   folder:
-
-   ```properties
-   gta=C:\\...\\Grand Theft Auto IV\\GTAIV
-   ```
-
-   Write each `\` twice. Avoid non-ASCII letters in this file (Java reads it as Latin-1): if your folder has any,
-   use the numbers file below instead.
-5. Start Minecraft. `logs\latest.log` says `Delirium Physics ... ready` when it works. Try `/ragdoll`.
-
-### GTA IV's get-up animations (optional)
-
-Without them, bodies get up with the mod's own simple keyframes. With them, they use GTA IV's. Making them needs Rust
-and Delirium's source next to this repository: see [dev.md](dev.md#get-up-clips). The result is
-`<game>\config\activeragdoll\nm\getup.txt`.
-
-## Running without GTA IV afterwards
-
-On the first start with `gta=` pointing at your game, the mod writes `nm\numbers.kv` (about 13 KB): Delirium's numbers
-from your `GTAIV.exe`. From then on you can set
-
-```properties
-gta=nm/numbers.kv
-```
-
-(a path relative to the config folder) or leave `gta=` empty, and GTA IV isn't read any more. With the numbers file,
-`character.xrt`, `build.txt`, `taskparams.txt` and `getup.txt` the mod has everything it needs.
-
-- This needs this mod's `delirium_physics.dll`: it's Delirium's SDK with a small patch that adds the numbers file
-  ([source](../THIRD_PARTY.md#delirium)). Delirium's own library only reads `GTAIV.exe`; the mod tells you so if
-  you mix them.
-- **Back these files up before you uninstall GTA IV.** To make them again you'd need the game again.
-- **Never share them**, not even the numbers file: they are GTA IV's data from your copy.
-
-## Forge settings
-
-Open Active Ragdoll's mod settings to control ground blood, body blood, armor blood and wound textures on your client.
-The **Blood style** setting also appears as `bloodStyle` in `config/activeragdoll-client.toml`.
-`DETAILED` is the default. `PIXEL` uses blocky stains and droplets. Fresh wounds spread quickly at first, then
-some leave a short trail down the body's surface according to world gravity.
-The server controls whether sprays can stain nearby entities through `nearbySplashes` in the world's
-`serverconfig/activeragdoll-server.toml`. It defaults to off.
-
-Experimental animated locomotion defaults to off. In a singleplayer world, use the mod settings to enable it.
-This mode synchronizes the walk cycle and body yaw for the animated pose used by projectile hit detection.
-Unarmed zombies within six blocks of their target use the physical rig to reach with both arms.
-The world setting `turnStyle` in `serverconfig/activeragdoll-animation-server.toml` selects how physical walkers
-turn. `PHYSICAL` uses the balance task and `COORDINATED` (default) rotates the pose together.
-On a dedicated server, set `animatedLocomotion` in `serverconfig/activeragdoll-animation-server.toml`.
-It uses the animated gait for ordinary movement and hands off to physics on impact.
-
-In a singleplayer world, use the mod menu to toggle dismemberment from explosions, blades, and extreme impacts
-independently. On a dedicated server, set `explosionDismemberment`, `bladeDismemberment`, and
-`impactDismemberment` in `serverconfig/activeragdoll-dismemberment-server.toml` to `ON` or `OFF`.
-`DEFAULT` inherits the legacy setting for explosions and blades and disables impact cuts.
-New cuts from explosions, swords, axes, and extreme collisions require the matching Delirium SDK.
-Existing cuts are restored in all modes. [SDK build and patches](../native-patches/README.md)
-
-**Ragdoll physics distance** defaults to 64 blocks. In `config/activeragdoll-common.toml` this is
-`physics.simulationDistance`. Set it to `0` for unlimited range within ticking chunks. Distant corpses
-keep their pose, motion, and remaining lifetime until a player approaches.
-
-`heldItemReleaseChance` in `serverconfig/activeragdoll-equipment-server.toml` controls the independent
-chance for each hand to drop its held stack on death. New configurations default to `0.92`.
-Right-click a corpse to loot its equipment. `continuousBleeding` defaults to enabled in new worlds
-and uses the saved value in existing worlds.
-
-In a singleplayer world, use **Dropped Item Settings** to choose which items use physics and how to
-pick them up. On a dedicated server, set `physicalDrops` to `RAGDOLL` (default) or `ALL`, and `pickup`
-to `AUTOMATIC` (default) or `RIGHT_CLICK` in the world equipment config.
-
-**Walk Through Corpses** is off by default and is stored as `physics.walkThroughCorpses` in
-`config/activeragdoll-common.toml`. **Hurt Red Tint** is on by default and is a client-side setting
-in the mod menu.
-
-Use matching Forge builds on the server and its modded clients for the pose, blood and wound packets.
-
-## FAQ
-
-**`In-game export needs the Delirium SDK with GTA IV export support`.** When setting up physics for the first time,
-use the Windows x64 SDK matching Forge v0.3.7 or later. Close Minecraft before replacing an existing DLL.
-
-**`nm_unlock ... isn't a version the numbers are read from`.** Point `gta=` at the folder with `GTAIV.exe` in it
-(`...\Grand Theft Auto IV\GTAIV`), not the one above. Only the Steam 1.2.0.59 (or 1.0.8.0) `GTAIV.exe` is read.
-
-**`a numbers file needs the Delirium SDK built with nm_export_numbers`.** You have Delirium's own
-`delirium_physics.dll` with `gta=nm/numbers.kv`. Use the one from this mod's release, or point `gta=` at your game.
-
-**Can I get the exported files from someone else?** No. They're GTA IV's data; everyone exports their own.
-
-**macOS / Linux?** Not yet: the release only has the Windows library.
+想使用自有 GTA IV 的参数时，可在单人世界输入 `/ragdoll-export` 加空格和直接包含 `GTAIV.exe` 的文件夹完整路径。导出成功后重启。导出文件仅限本机使用，切勿分享。Fabric 0.3.1 仍需[旧版手动配置](data-setup.md#manual-export)，不能使用这个 Forge 整合包。

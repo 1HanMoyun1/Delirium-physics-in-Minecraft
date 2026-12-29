@@ -12,6 +12,9 @@ use std::sync::atomic::Ordering;
 /// Called before simulation in a separate SDK instance because export loads the game's global data.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn nm_export_gta_files(game: *const std::ffi::c_char, out: *const std::ffi::c_char) -> i32 {
+    if kv::standalone::active() {
+        return super::fail(super::NM_E_STATE, "use a separate SDK instance for local exports");
+    }
     let (Some(game), Some(out)) = (unsafe { super::text(game) }, unsafe { super::text(out) }) else {
         return super::fail(super::NM_E_ARG, "Expected UTF-8 GTA IV and export directory paths");
     };

@@ -630,6 +630,29 @@ public final class DroppedItemGameTests {
         });
     }
 
+    @GameTest(template = "empty5x5", timeoutTicks = 40, batch = "equipment_merge_age")
+    public static void equipmentDoesNotRefreshAnOlderStacksExpiry(GameTestHelper h) {
+        var owner = h.spawnWithNoFreeWill(EntityType.PILLAGER, new BlockPos(2, 1, 2));
+        for (int count : new int[]{2, 1}) {
+            h.assertTrue(CorpseEquipment.dropPhysical(owner, new ItemStack(Items.IRON_INGOT, count),
+                    owner.position().add(0, .3, 0), Vec3.ZERO), "could not release equipment");
+        }
+        var drops = h.getLevel().getEntitiesOfClass(dev.ragdoll.forge.entity.DroppedWeaponEntity.class,
+                owner.getBoundingBox().inflate(2), drop -> drop.getItem().is(Items.IRON_INGOT));
+        h.assertTrue(drops.size() == 2, "expected two equipment stacks");
+        ItemEntity older = drops.get(0).getItem().getCount() == 2 ? drops.get(0) : drops.get(1);
+        ItemEntity newer = drops.get(0) == older ? drops.get(1) : drops.get(0);
+        h.assertTrue(ItemMerging.canMergePair(older, newer), "same-age drops should still stack");
+        ((dev.ragdoll.forge.mixin.ItemEntityAccessor) older).activeragdoll$setAge(older.lifespan - 1);
+        h.assertTrue(!ItemMerging.canMergePair(older, newer), "merging would refresh the older equipment");
+        h.runAfterDelay(3, () -> {
+            h.assertTrue(older.isRemoved() && newer.isAlive() && newer.getItem().getCount() == 1,
+                    "the old stack did not expire independently");
+            newer.discard();
+            h.succeed();
+        });
+    }
+
     @GameTest(template = "empty5x5", timeoutTicks = 40, batch = "item_merge_mixed")
     public static void ordinaryItemDoesNotMergeIntoDroppedWeaponEntity(GameTestHelper helper) {
         var priorMode = CorpseEquipmentOptions.PHYSICAL_DROPS.get();

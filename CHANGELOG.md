@@ -1,5 +1,35 @@
 # Changelog / 更新记录
 
+## Forge v0.4.0
+
+**Minecraft 1.20.1 · Forge 47.2+ · Windows x64 · x86-64-v3 (AVX2 and FMA)**
+
+[**Download Active Ragdoll 0.4.0 for Windows x64**](https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/releases/download/v0.4.0/active-ragdoll-forge-0.4.0-windows-x64.zip) · [Installation guide](https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/blob/v0.4.0/docs/install.md)
+
+**No GTA IV installation or export is needed, even on first launch.** Close Minecraft, remove the old Active Ragdoll JAR, then extract the Windows ZIP into the instance directory containing `mods` and `config`. **Replace both the JAR and DLL when upgrading.** The separate JAR needs the matching SDK. Existing local exports can stay in place.
+
+- **Standalone physics.** The SDK includes [open replacement data](https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/blob/v0.4.0/native-patches/standalone/README.md) from the no-game 0.9.3 port. The mod supplies front and back get-up poses. By default, a complete local export still takes priority. To force the new profile, set `profile=standalone` in `config/activeragdoll/activeragdoll.properties` and restart. Body fit, movement and recovery can differ between profiles.
+- **Equipment.** Injured Hundred Years War soldiers no longer duplicate shields when switching hands. A cancelled weapon drop during death returns the item to the corpse, respecting Vanishing. Manual `/ragdoll clear` releases equipment. Natural expiry still clears it by default. Merging ragdoll gear preserves its remaining lifetime.
+- **Swimming.** Rendering, projectile checks and physics handoff use the synchronized stroke phase. Shallow water allows standing. Surface swimmers sit in the water and can look around, swing weapons and use crossbows. Wounds keep bleeding after navigation resumes, and invisible water stains skip mesh generation.
+- **Movement.** Improved turning, ledge release, recovery from non-lethal head hits and foot placement near obstacles and resting bodies.
+
+Headless testing covered both physics profiles, TACZ 1.2.0 and Hundred Years War 0.8.0r-fix4 and 0.8.2. Visual behavior and live multiplayer still need in-game verification. Fabric 0.3.1 keeps its original setup. Thanks to PVCPC, ronokopl and lihogloglo for Delirium Physics and the standalone replacements.
+
+### 中文更新说明
+
+[**下载 Windows x64 整合包**](https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/releases/download/v0.4.0/active-ragdoll-forge-0.4.0-windows-x64.zip) · [安装与升级](https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/blob/v0.4.0/docs/install.md#中文安装说明)
+
+**Forge 0.4.0 首次启动就能使用物理功能，无需安装或导出 GTA IV。** 适用于 Minecraft 1.20.1、Forge 47.2+ 和支持 x86-64-v3（含 AVX2、FMA）的 Windows x64 电脑。关闭游戏，移走旧版 Active Ragdoll JAR，将整合包解压到含有 `mods` 和 `config` 的游戏实例根目录。**升级请同时更换 JAR 和 DLL**，单独的 JAR 仍需配套 SDK。
+
+- **独立物理**使用社区 no-game 0.9.3 的开源替代参数和模组自带的正反面起身动作。默认优先沿用完整的本机导出。保留旧文件时，可在 `config/activeragdoll/activeragdoll.properties` 里设置 `profile=standalone`，重启后切换。两种模式的体型、动作和恢复细节会有差别。
+- **装备**修复了《百年战争》士兵换手复制盾牌、死亡时掉落被取消导致武器丢失，以及合堆刷新装备寿命的问题。手动 `/ragdoll clear` 会释放剩余装备，自然到期仍默认清除，消失诅咒继续生效。
+- **游泳**统一了划水动画、命中判定和物理接管的相位。修复浅滩误游泳、水面悬空、游泳时缺少转头和攻击动作。游泳恢复后伤口继续计时，水面血迹淡至不可见后停止生成网格。
+- **移动**改善了转身、松开攀挂、非致命头部受击后的平衡，以及绕过窄障碍和跨越静止尸体时的落脚。
+
+无头测试覆盖了两种物理模式、TACZ 1.2.0 和《百年战争》0.8.0r-fix4、0.8.2。尚未在图形客户端和真实多人环境中实测。Fabric 0.3.1 沿用原安装方式。感谢 PVCPC、ronokopl 和 lihogloglo 的开源工作。
+
+[SDK source / 配套 SDK 源码](https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/releases/download/v0.4.0/active-ragdoll-sdk-0.4.0-source.zip) · [SHA-256](https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/releases/download/v0.4.0/SHA256SUMS.txt) · [Full comparison / 提交对比](https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/compare/v0.3.9...v0.4.0)
+
 ## Forge v0.3.9
 
 **Minecraft 1.20.1 · Forge 47.2+ · Windows x64**

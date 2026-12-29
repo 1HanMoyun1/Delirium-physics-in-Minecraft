@@ -81,7 +81,7 @@ public class RagdollForge {
         LOG.info("Active Ragdoll (Forge) loaded{}", Tacz.loaded() ? " with TACZ gun reactions" : "");
     }
 
-    /** Starts Delirium once so a missing game / file / library shows up in the log at once. */
+    /** Check the selected physics profile and native library during setup. */
     private static void selfTest() {
 
         long t0 = System.nanoTime();
@@ -90,14 +90,15 @@ public class RagdollForge {
     }
 
     private static void logPhysicsReady(NmSystem nm, long t0) {
-        LOG.info("Delirium Physics {} ready (GTA IV unlocked, body fitted, scale {}, {} ms). Rig check: {}",
-                nm.lib.nm_version(), nm.scale, (System.nanoTime() - t0) / 1_000_000, nm.rigReport());
-        LOG.info("Get-up: {}", nm.clips != null
-                ? "GTA IV clips (get_up / get_up_back) from nm/getup.txt"
-                : "own keyframes (nm/getup.txt missing: run tools/getup-export on your GTA IV folder)");
+        LOG.info("Delirium Physics {} ready ({}, body fitted, scale {}, {} ms). Rig check: {}",
+                nm.lib.nm_version(), nm.standalone ? "standalone" : "local GTA IV", nm.scale,
+                (System.nanoTime() - t0) / 1_000_000, nm.rigReport());
+        LOG.info("Get-up: {}", nm.clips != null ? "local GTA IV clips" : "built-in keyframes");
     }
 
     public static boolean enablePhysicsAfterExport() {
+        // A running SDK owns process-wide settings, character and live agents.
+        if (NmSystem.usingStandalone()) return false;
         long t0 = System.nanoTime();
         try {
             logPhysicsReady(NmSystem.retryAfterSetup(BodyManager.configDir()), t0);

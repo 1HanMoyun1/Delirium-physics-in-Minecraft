@@ -1,6 +1,7 @@
 package dev.ragdoll.forge.body;
 
 import dev.ragdoll.nm.NmBody;
+import dev.ragdoll.physics.BipedSize;
 import dev.ragdoll.physics.Skeleton;
 import dev.ragdoll.pose.M;
 import net.minecraft.nbt.CompoundTag;
@@ -115,7 +116,17 @@ public final class Bleeding {
         float flow=intensity(left,total);return 3+Math.round((1-flow)*(1-flow)*17);
     }
     public static void tick(Entity owner,NmBody body) {
-        if(!(owner.level() instanceof ServerLevel level) || !owner.getPersistentData().contains(KEY))return;
+        if (!(owner.level() instanceof ServerLevel level) || !owner.getPersistentData().contains(KEY)) return;
+        tick(owner, level, body.size(), body.severedMask(), body::renderState);
+    }
+
+    static void tickAnimated(net.minecraft.world.entity.Mob mob) {
+        if (!(mob.level() instanceof ServerLevel level) || !mob.getPersistentData().contains(KEY)) return;
+        tick(mob, level, HostTypes.size(mob), 0, () -> BodyManager.bloodPose(mob));
+    }
+
+    private static void tick(Entity owner, ServerLevel level, BipedSize size, int severed,
+                             java.util.function.Supplier<double[]> sample) {
         var data=owner.getPersistentData();ListTag wounds=data.getList(KEY,Tag.TAG_COMPOUND);
         if (ImpactMaterial.of(owner).isBone()) {
             // A world upgraded from the blood-only version can contain active skeleton wounds.
@@ -148,26 +159,26 @@ public final class Bleeding {
             if (!runoff) {
                 if ((owner.tickCount + part) % Math.max(6,(int)(6/Math.max(.05f,flow))) != 0 || drops>=4) continue;
                 drops++;
-                if (pose == null) pose = body.renderState();
+                if (pose == null) pose = sample.get();
                 double[] at = world(pose, part, new double[]{w.getDouble("X"), w.getDouble("Y"), w.getDouble("Z")});
                 Net.blood(level, at, new double[]{0, -.025, 0}, w.getBoolean("Cut") ? 2 : 1);
                 continue;
             }
             int phase=(int)Math.floorMod(w.getLong("Source"),4);
             if((owner.tickCount+phase)%4!=0 && w.getInt("NextDrop")>1){w.putInt("NextDrop",w.getInt("NextDrop")-1);continue;}
-            if(pose==null)pose=body.renderState();
+            if(pose==null)pose=sample.get();
             var tip=BloodRunoff.load(w.getCompound("Flow"));
             if(tip==null) {
-                double scale=16/body.size().part(part);
+                double scale=16/size.part(part);
                 double[] local={w.getDouble("X"),w.getDouble("Y"),w.getDouble("Z")};
                 if(!Double.isFinite(local[0]+local[1]+local[2])){wounds.remove(w);continue;}
                 tip=BloodRunoff.start(part,new double[]{-local[0]*scale,-local[1]*scale,local[2]*scale});
             }
             if((owner.tickCount+phase)%4==0 && stains<4 && w.getInt("Steps")<BloodRunoff.MAX_STEPS) {
-                var next=BloodRunoff.next(tip,pose,body.size(),body.severedMask());
+                var next=BloodRunoff.next(tip,pose,size,severed);
                 if (next != null) {
                     double distance = w.getDouble("Distance") + M.len(M.sub(
-                            BloodRunoff.world(next, pose, body.size(), 0), BloodRunoff.world(tip, pose, body.size(), 0)));
+                            BloodRunoff.world(next, pose, size, 0), BloodRunoff.world(tip, pose, size, 0)));
                     if (distance <= 1) {
                         tip = next;
                         w.putDouble("Distance", distance);
@@ -185,7 +196,7 @@ public final class Bleeding {
             if(BloodRunoff.normal(tip,pose)[1]>-.15) {w.putInt("NextDrop",4);continue;}
             boolean armor=BloodMarks.equipment(owner,BloodMarks.slot(tip.part())).getItem() instanceof net.minecraft.world.item.ArmorItem;
             double pad=armor?1.12:tip.part()==0?.62:.37;
-            var at=BloodRunoff.world(tip,pose,body.size(),pad);
+            var at=BloodRunoff.world(tip,pose,size,pad);
             if(!Double.isFinite(at[0]+at[1]+at[2])){wounds.remove(w);continue;}
             Net.runoffDrop(level, at, flow > .22 ? 2 : 1);
             w.putInt("NextDrop",Math.min(100,Math.round(interval(left,w.getInt("Total"))/Math.max(.15f,pressure))));drops++;
@@ -194,7 +205,9 @@ public final class Bleeding {
         if(data.getBoolean("RagdollBloodDirty") && (owner.tickCount%20==0 || wounds.isEmpty())) {
             BloodMarks.send(owner);data.remove("RagdollBloodDirty");
         }
-        if(wounds.isEmpty())data.remove(KEY);
+        if (wounds.isEmpty()) {
+            data.remove(KEY);
+        }
     }
 
     public static void transfer(Entity from,Entity to) {

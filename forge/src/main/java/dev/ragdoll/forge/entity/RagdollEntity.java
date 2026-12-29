@@ -176,8 +176,8 @@ public class RagdollEntity extends Entity implements PoseSource {
 
     public ItemStack equipment(EquipmentSlot slot) { return entityData.get(EQUIPMENT.get(slot)); }
 
-    /** Keep a slot on the corpse until its drop actually joins the world. */
-    public boolean dropRemainingEquipment() {
+    /** Only natural expiration uses the world's unclaimed equipment policy. */
+    public boolean expireEquipment() {
         if (level().isClientSide || !dead) return true;
         if (dev.ragdoll.forge.CorpseEquipmentOptions.SERVER.isLoaded()
                 && dev.ragdoll.forge.CorpseEquipmentOptions.EXPIRED_EQUIPMENT.get()
@@ -185,6 +185,12 @@ public class RagdollEntity extends Entity implements PoseSource {
             for (var entry : EQUIPMENT.entrySet()) entityData.set(entry.getValue(), ItemStack.EMPTY);
             return true;
         }
+        return dropRemainingEquipment();
+    }
+
+    /** Manual cleanup preserves loot. Keep rejected drops on the corpse for a retry. */
+    public boolean dropRemainingEquipment() {
+        if (level().isClientSide || !dead) return true;
         boolean complete = true;
         for (var entry : EQUIPMENT.entrySet()) {
             ItemStack stack = entityData.get(entry.getValue());
@@ -342,7 +348,7 @@ public class RagdollEntity extends Entity implements PoseSource {
             if (body == null) return;
         }
         if(dead && leadData().isEmpty() && !GravityGun.isHeld(this))corpseAge++;
-        if (dead && corpseAge > CORPSE_LIFETIME && dropRemainingEquipment()) discard();
+        if (dead && corpseAge > CORPSE_LIFETIME && expireEquipment()) discard();
     }
 
     private void suspendSimulation() {

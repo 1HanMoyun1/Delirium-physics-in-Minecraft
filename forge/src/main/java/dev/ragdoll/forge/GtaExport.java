@@ -73,6 +73,7 @@ public final class GtaExport {
             }
             settings.setProperty("nm", data.getFileName().toString());
             settings.setProperty("gta", "");
+            settings.setProperty("profile", "auto");
             Path temporary = Files.createTempFile(config, "activeragdoll-", ".part");
             try {
                 try (var output = Files.newOutputStream(temporary)) {

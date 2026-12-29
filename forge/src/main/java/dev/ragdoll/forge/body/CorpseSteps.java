@@ -2,6 +2,7 @@ package dev.ragdoll.forge.body;
 
 import dev.ragdoll.forge.RagdollForge;
 import dev.ragdoll.forge.entity.RagdollEntity;
+import dev.ragdoll.nm.NmBody;
 import dev.ragdoll.physics.Skeleton;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.AABB;
@@ -15,10 +16,12 @@ import java.util.function.DoubleBinaryOperator;
 
 /** Nearby corpse geometry for swing clearance. The terrain probe still chooses the landing surface. */
 final class CorpseSteps {
-    private static final double MAX_RISE = 0.63;
+    // A tilted half-block head can present a diagonal above 0.7 blocks. A single
+    // resting body is passable up to the walker's fitted standing hip height.
+    private static final double MAX_RISE = 0.75;
     private static final double MAX_CORPSE_SPEED = 0.65;
 
-    record Probe(List<AABB> parts, boolean blocked) implements DoubleBinaryOperator {
+    record Probe(List<AABB> parts, boolean blocked, NmBody body) implements DoubleBinaryOperator {
         @Override
         public double applyAsDouble(double x, double z) {
             double height = Double.NEGATIVE_INFINITY;
@@ -50,6 +53,7 @@ final class CorpseSteps {
         List<AABB> parts = new ArrayList<>();
         boolean blocked = false;
         int corpses = 0;
+        NmBody obstacle = null;
         for (RagdollEntity corpse : level.getEntities(RagdollForge.RAGDOLL.get(), lane,
                 r -> r.isAlive() && r.isCorpse() && r.physicsBody() != null)) {
             Snapshot snapshot = snapshots.computeIfAbsent(corpse, CorpseSteps::snapshot);
@@ -62,10 +66,11 @@ final class CorpseSteps {
             }
             if (inLane) {
                 corpses++;
+                obstacle = corpse.physicsBody();
                 if (!snapshot.settled()) blocked = true;
             }
         }
-        return parts.isEmpty() ? null : new Probe(parts, blocked || corpses > 1);
+        return parts.isEmpty() ? null : new Probe(parts, blocked || corpses > 1, obstacle);
     }
 
     private static Snapshot snapshot(RagdollEntity corpse) {

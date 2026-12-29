@@ -40,7 +40,8 @@ public final class ClientGtaExport {
     @SubscribeEvent
     public static void joined(ClientPlayerNetworkEvent.LoggingIn event) {
         if (Minecraft.getInstance().getSingleplayerServer() == null || NmSystem.ready() || exporting) return;
-        showInstructions();
+        if (GtaExport.available(BodyManager.configDir())) message("unavailable", ChatFormatting.YELLOW, 0);
+        else showInstructions();
     }
 
     private static int showInstructions() {
@@ -64,7 +65,7 @@ public final class ClientGtaExport {
     private static int start(String rawDirectory) {
         Minecraft client = Minecraft.getInstance();
         if (client.getSingleplayerServer() == null) return message("singleplayer", ChatFormatting.RED, 0);
-        if (NmSystem.ready()) return message("ready", ChatFormatting.GREEN, 1);
+        if (NmSystem.ready() && !NmSystem.usingStandalone()) return message("ready", ChatFormatting.GREEN, 1);
         if (exporting) return message("busy", ChatFormatting.YELLOW, 0);
         if (!GtaExport.supported() || !GtaExport.available(BodyManager.configDir())) return showInstructions();
 

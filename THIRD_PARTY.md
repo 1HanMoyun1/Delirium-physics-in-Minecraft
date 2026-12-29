@@ -1,38 +1,25 @@
 # Licences and credits
 
-## This mod
+## Active Ragdoll
 
-The mod (`active-ragdoll-<version>.jar`) and the tools in this repository are licensed under the **GNU General Public
-License version 3 only** (GPL-3.0-only), see [LICENSE](LICENSE). The source of every release is this repository's tag
-of that version.
+The Java mod, native additions and tools in this repository are licensed under [GNU GPL version 3 only](LICENSE) (GPL-3.0-only). The [Forge 0.4.0 tag](https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/tree/v0.4.0) contains the mod source. The [SDK source archive](https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/releases/download/v0.4.0/active-ragdoll-sdk-0.4.0-source.zip) contains the patched Rust workspace used to build the Windows DLL and its Cargo lockfile. The installation package and SDK archive include dependency notices.
 
-## Delirium
+## Delirium Physics and the standalone profile
 
-The mod drives **Delirium Physics** by PVCPC (https://github.com/PVCPC/delirium-physics), GPL-3.0-only, through its C
-SDK (`delirium_physics.dll`) loaded at run time with JNA. `tools/getup-export` links Delirium's `delirium` and
-`delirium-data` crates. Forge setup uses the same crates and the PC export logic from `delirium-room` via the local
-SDK. Its source and build steps are in [native-patches](native-patches/README.md).
+- [Delirium Physics](https://github.com/PVCPC/delirium-physics) by PVCPC is a reverse-engineered implementation of NaturalMotion's Euphoria as used in GTA IV. Active Ragdoll calls the C SDK via JNA. The Forge 0.4.0 SDK is based on [SpringBridgee/delirium-physics 0.9.3, c110e0e](https://github.com/SpringBridgee/delirium-physics/commit/c110e0ebb47d6abcd203e2e8eb0ba3009a8336b6), GPL-3.0-only. The [patches and build instructions](native-patches/README.md) cover detached parts, terrain impacts, item simulation, the optional local exporter and standalone initialization.
+- [lihogloglo/delirium-physics-no-game, 976f7bf](https://github.com/lihogloglo/delirium-physics-no-game/tree/976f7bf0519ec861795424f0d96d71f75d8a9401) ports [ronokopl's no-game project](https://github.com/ronokopl/delirium-physics-no-game) to 0.9.3. The standalone DLL embeds three replacement inputs from this port and uses an adapted loader. See [file origins and limitations](native-patches/standalone/README.md) and [the original GPL-3.0-only licence with its additional permission](native-patches/standalone/LICENSE). The additional permission applies to the respective upstream contributions.
+- [Rapier 3D 0.36.1](https://github.com/dimforge/rapier) by Dimforge, Apache-2.0, simulates item drops. Cargo resolves the rest of the Rust dependencies from the SDK lockfile. The Playroom, its art and its optional rendering components are outside the SDK package.
+- The optional Forge exporter uses Delirium's data readers and PC export logic. The separate `tools/getup-export` tool uses the `delirium` and `delirium-data` crates to read local clips.
 
-The Windows x64 SDK used by this Forge release is Delirium **0.9.3**, built from the numbers-file source at
-c110e0e with the detached-part impulse routing and static terrain impact patches. The source and build steps are
-documented alongside the patches. Forge v0.3.3 included the detached-part routing patch. Delirium is a
-reverse-engineered port of NaturalMotion's Euphoria as it runs in GTA IV.
-[SDK source](https://github.com/SpringBridgee/delirium-physics/commit/c110e0ebb47d6abcd203e2e8eb0ba3009a8336b6) · [Patches and build instructions](native-patches/README.md)
+## Minecraft ecosystem
 
-## Fabric, Forge and JNA
+- [Minecraft Forge](https://minecraftforge.net), LGPL-2.1, runs the Forge build.
+- [Fabric Loader and Fabric API](https://fabricmc.net), Apache-2.0, run the older Fabric build.
+- [JNA](https://github.com/java-native-access/jna), Apache-2.0 or LGPL-2.1, is supplied by Minecraft.
+- Timeless and Classics Zero (TACZ) and Hundred Years War are optional integrations. The distribution contains neither mod.
 
-- **Fabric Loader** and **Fabric API** (https://fabricmc.net), Apache License 2.0
-- **Minecraft Forge** (https://minecraftforge.net), LGPL 2.1, for the Forge build (`active-ragdoll-forge-<version>.jar`)
-- **Timeless and Classics Zero** (TACZ) is optional and reached at run time only: nothing of it comes with this mod
-- **JNA** (https://github.com/java-native-access/jna), Apache License 2.0 / LGPL 2.1; the copy that comes with
-  Minecraft is used
+## Games and trademarks
 
-## Games
+Grand Theft Auto IV belongs to Rockstar Games. The standalone profile uses community replacements. Game files and player exports are excluded from the release. Keep any optional exports from your copy on your own machine.
 
-- **Grand Theft Auto IV** is Rockstar Games'. No files of it, and nothing made from them, come with this mod: every
-  file Delirium needs is exported or read from your own copy, on your computer, and must not be shared.
-- **Minecraft** is Mojang's and Microsoft's.
-- NaturalMotion and euphoria are NaturalMotion's.
-
-This mod and Delirium aren't affiliated with or endorsed by Rockstar Games, Take-Two Interactive, NaturalMotion,
-Mojang or Microsoft.
+Minecraft belongs to Mojang and Microsoft. NaturalMotion and Euphoria are NaturalMotion's marks. This project is independent of Rockstar Games, Take-Two Interactive, NaturalMotion, Mojang and Microsoft.

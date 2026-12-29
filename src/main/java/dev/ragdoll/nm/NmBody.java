@@ -49,8 +49,10 @@ public final class NmBody {
     private boolean gunPose, gunLeftMain;
     private boolean aimHeld, reaching;
     private int reachStrikeUntil;
-    private final float[] gripParts = new float[21 * 7];
-    private double[] leftGrip, rightGrip;
+    private final float[] partTransforms;
+    private double[] leftGrip, rightGrip, gripOutward;
+    private double[] releasedEdge, releasedNormal;
+    private int retractTicks;
     private boolean ledgeCaught;
     private static final int NAVIGATION_LANDING_TICKS = 5;
     private double[][] landingFrom;
@@ -73,6 +75,7 @@ public final class NmBody {
         this.origin = origin;
         this.size = size;
         this.fitted = nm.body(size);
+        this.partTransforms = new float[fitted.contactShapes().length * 7];
     }
 
     public BipedSize size() { return size; }
@@ -244,14 +247,21 @@ public final class NmBody {
     }
 
 
+    private NmBody steppedBody;
+
     public boolean usingStepSupport() { return stairGait != null; }
 
+    boolean steppingOver(NmBody other) {
+        return steppedBody == other && phase == Phase.ACTIVE && other.phase == Phase.DEAD;
+    }
+
     public void stepSupport(V3 feet, V3 direction, double speed, float yaw, DoubleBinaryOperator tread) {
-        stepSupport(feet, direction, speed, yaw, tread, null);
+        stepSupport(feet, direction, speed, yaw, tread, null, null);
     }
 
     public void stepSupport(V3 feet, V3 direction, double speed, float yaw, DoubleBinaryOperator tread,
-                            DoubleBinaryOperator obstacle) {
+                            DoubleBinaryOperator obstacle, NmBody steppedBody) {
+        this.steppedBody = steppedBody;
         if (stairGait == null) {
             releaseIdleArms();
             stairGait = new StairGait(this, bones, direction);
@@ -296,6 +306,7 @@ public final class NmBody {
     }
 
     public boolean finishStepSupport() {
+        steppedBody = null;
         if (stairGait == null) return false;
         nm.check(L.nm_agent_keyframe(agent, "lb", 0), "release stair walking legs");
         nm.check(L.nm_agent_keyframe(agent, "uk", 0), "release the spine and neck");
@@ -553,6 +564,12 @@ public final class NmBody {
 
     public void tick(boolean allowIdleArms, boolean allowRunning) {
         ticks++;
+        if (retractTicks > 0) {
+            retractTicks--;
+            readGripParts();
+            retractWrist(McRig.R_HAND);
+            retractWrist(McRig.L_HAND);
+        }
         if (aimingNow()) {
             if (idleArmTicks > 0) releaseIdleArms();
             // Only the arms' muscles get targets; the spine and legs stay with the balancer.
@@ -1242,12 +1259,12 @@ public final class NmBody {
     }
 
     private void readGripParts() {
-        nm.check(L.nm_agent_get_part_transforms(agent, gripParts, gripParts.length / 7), "read ledge contact");
+        nm.check(L.nm_agent_get_part_transforms(agent, partTransforms, partTransforms.length / 7), "read ledge contact");
     }
 
     private double[] gripHand(int hand) {
         int at = nm.map[hand] * 7;
-        return toMc(new double[]{gripParts[at], gripParts[at + 1], gripParts[at + 2]});
+        return toMc(new double[]{partTransforms[at], partTransforms[at + 1], partTransforms[at + 2]});
     }
 
     /** Bone world frames in NM space (tests). */
@@ -1352,6 +1369,8 @@ public final class NmBody {
         if (braking > 0) addAttachedVelocity( new float[]{0, 0, (float) braking});
         leftGrip = left.clone();
         rightGrip = right.clone();
+        gripOutward = M.norm(new double[]{normal[0], 0, normal[2]});
+        retractTicks = 0;
         ledgeCaught = false;
         nm.check(L.nm_agent_task_grab(agent, world, holdPoint(left, normal), holdPoint(right, normal), seconds), "grab");
         nm.check(L.nm_msg_send_text(agent, world, "grab justbrace=false pullUpStrengthLeft=0.55 pullUpStrengthRight=0.55 pullUpTime=0.22"),
@@ -1372,9 +1391,30 @@ public final class NmBody {
     }
 
     public void releaseGrab() {
+        nm.check(L.nm_msg_send_text(agent, world, "grab start=false"), "release ledge");
+        // The SDK re-enables wrist contacts as soon as the grip opens. Clear the lip
+        // before a loaded forearm can catch on it again. A missed reach gets no push.
+        if (ledgeCaught && gripOutward != null && phase == Phase.ACTIVE) {
+            releasedNormal = gripOutward;
+            releasedEdge = leftGrip;
+            retractTicks = 10;
+            nm.check(addAttachedVelocity(f(dirToNm(M.mul(gripOutward, .5)))), "clear ledge");
+        }
         ledgeCaught = false;
-        leftGrip = rightGrip = null;
-        L.nm_msg_send_text(agent, world, "grab start=false");
+        leftGrip = rightGrip = gripOutward = null;
+    }
+
+    private void retractWrist(int bone) {
+        int part = nm.map[bone];
+        if (part < 0 || detachedNative(part)) return;
+        double[] hand = gripHand(bone);
+        if (M.dot(M.sub(hand, releasedEdge), releasedNormal) > .28 || hand[1] < releasedEdge[1] - .35) return;
+        nm.check(L.nm_agent_get_part_velocity(agent, part, velocity, null), "released wrist velocity");
+        double[] normal = dirToNm(releasedNormal);
+        double outward = velocity[0] * normal[0] + velocity[1] * normal[1];
+        double delta = M.clamp(2 - outward, 0, 2.5);
+        nm.check(L.nm_agent_apply_impulse(agent, part, f(toNm(hand)),
+                f(M.mul(normal, delta / fitted.contactShapes()[part].inverseMass()))), "retract released wrist");
     }
 
     public boolean grabbed() {
@@ -1544,22 +1584,30 @@ public final class NmBody {
         nm.check(L.nm_agent_set_stick(agent, 1, 0, .28f, (float) Math.atan2(-x, -z)), "stepping turn input");
         nm.check(L.nm_msg_send_text(agent, world, TURN_TO_TARGET + " useHeadLook=true headLookPos="
                 + look[0] + "," + look[1] + "," + look[2]), "step around the turn");
-        nudge(x, z, stalled ? .32 : .24);
+        nudge(x, z, .15);
 
         int pelvis = nm.map[McRig.HIPS];
         if (pelvis < 0) return;
         float[] angular = new float[3];
         nm.check(L.nm_agent_get_part_velocity(agent, pelvis, velocity, angular), "turn angular velocity");
-        double maximumRate = stalled ? 3.4 : 2.8, maximumImpulse = stalled ? 2 : 1.6;
+        double maximumRate = stalled ? 3.4 : 2.8;
         double rate = M.clamp(angle * 3, -maximumRate, maximumRate);
-        float impulse = (float) imp(M.clamp((rate - angular[2]) * .55, -maximumImpulse, maximumImpulse));
-        double[] center = toNm(hips);
-        double arm = .13 * size.body;
-        // Opposite impulses create yaw without adding sideways momentum to the body.
-        float[] left = f(M.add(center, new double[]{arm, 0, 0}));
-        float[] right = f(M.add(center, new double[]{-arm, 0, 0}));
-        nm.check(L.nm_agent_apply_impulse(agent, pelvis, left, new float[]{0, impulse, 0}), "turn pelvis left offset");
-        nm.check(L.nm_agent_apply_impulse(agent, pelvis, right, new float[]{0, -impulse, 0}), "turn pelvis right offset");
+        // A couple on the pelvis alone twists the trunk against planted feet. Distribute
+        // m * (deltaOmega x radius) about the centre of mass so the feet can step around
+        // without driving the body down the new path before it faces that way.
+        double deltaOmega = M.clamp((rate - angular[2]) * .6, -1.2, 1.2);
+        float[] centre = new float[3], point = new float[3], impulse = new float[3];
+        var shapes = fitted.contactShapes();
+        nm.check(L.nm_agent_get_com(agent, centre, null), "turn centre");
+        nm.check(L.nm_agent_get_part_transforms(agent, partTransforms, shapes.length), "turn contacts");
+        for (int part = 0; part < shapes.length; part++) {
+            if (detachedNative(part)) continue;
+            System.arraycopy(partTransforms, part * 7, point, 0, 3);
+            double weight = deltaOmega / shapes[part].inverseMass();
+            impulse[0] = (float) (-weight * (point[1] - centre[1]));
+            impulse[1] = (float) (weight * (point[0] - centre[0]));
+            nm.check(L.nm_agent_apply_impulse(agent, part, point, impulse), "step around turn");
+        }
     }
 
     public double runningPace() {
@@ -1872,10 +1920,17 @@ public final class NmBody {
         this.health = health;
         if (phase == Phase.DEAD) return;
         // Delirium's shot task uses 50 as the dying threshold. A standing living host should attempt to balance.
-        double minimumHealth = livingHost && !fallen() && headMc()[1] - hipsMc()[1] > 0.55 * size.body ? 150 : 50;
+        boolean standing = livingHost && !fallen() && headMc()[1] - hipsMc()[1] > 0.55 * size.body;
+        double minimumHealth = standing ? 150 : 50;
         float reactionHealth = (float) (health > 0 ? Math.max(minimumHealth, health) : health);
         L.nm_agent_task_shot(agent, world, "*", part, f(toNm(at)), f(dirToNm(direction)), reactionHealth);
-        keepHandsOffHeadWound(part);
+        // On a light, non-lethal head hit the low end of the SDK's random torso response
+        // can leave both feet planted while the hips slide back. Keep the middle response.
+        if (standing && part == HEAD_PART && health > 0) {
+            L.nm_msg_send_text(agent, world, "shot reachForWound=false spinePainMultiplier=1.5");
+        } else {
+            keepHandsOffHeadWound(part);
+        }
     }
 
     /**

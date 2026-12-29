@@ -4,6 +4,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
@@ -11,6 +12,35 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder("activeragdoll_ascent")
 @PrefixGameTestTemplate(false)
 public class FullBlockAscentGameTests {
+    // HYW has its own combat orders and arrival distance, independent of vanilla goals.
+    // Keep fire from adjacent tests out of these navigation lanes.
+    private static void prepareWalker(GameTestHelper helper, Mob mob, int width) {
+        mob.removeFreeWill();
+        for (int x : new int[]{-1, width}) for (int y = 1; y <= 7; y++) for (int z = 0; z <= 13; z++) {
+            helper.setBlock(new BlockPos(x, y, z), Blocks.STONE);
+        }
+        if (mob.getType() == EntityType.ZOMBIE || mob.getType() == EntityType.SKELETON) return;
+        try {
+            var strategy = Class.forName("ydmsama.hundred_years_war.main.entity.utils.AttackStrategy");
+            mob.getClass().getMethod("setAttackStrategy", strategy).invoke(mob, strategy.getField("CEASE_FIRE").get(null));
+            mob.getClass().getMethod("setArrivalDistance", double.class).invoke(mob, .3);
+        } catch (ReflectiveOperationException error) {
+            throw new IllegalStateException("Cannot isolate the mercenary navigation test", error);
+        }
+    }
+
+    private static void walkCourse(GameTestHelper helper, Mob mob, BlockPos end) {
+        helper.walkTo(mob, end, 1);
+        BlockPos goal = helper.absolutePos(end);
+        // A soldier can cancel the vanilla path to face a target. Reissue the same
+        // destination, leaving the entire route and each step to navigation and physics.
+        helper.onEachTick(() -> {
+            if (mob.tickCount % 10 == 0 && mob.getNavigation().isDone() && mob.getZ() < goal.getZ()) {
+                mob.getNavigation().moveTo(goal.getX() + .5, goal.getY(), goal.getZ() + .5, 1);
+            }
+        });
+    }
+
     @GameTest(template="walkway", timeoutTicks=320)
     public static void zombieClimbsThreeFullBlocks(GameTestHelper helper) {
         climb(helper, EntityType.ZOMBIE, false);
@@ -45,10 +75,10 @@ public class FullBlockAscentGameTests {
             for (int y = 2; y <= 7; y++) helper.setBlock(new BlockPos(x,y,z), Blocks.AIR);
         }
         var mob = (net.minecraft.world.entity.Mob) helper.spawn(type, new BlockPos(4,1,1));
-        mob.removeFreeWill();
+        prepareWalker(helper, mob, 9);
         var end = new BlockPos(4,1,11);
         var fence = helper.absolutePos(new BlockPos(4,1,8));
-        helper.walkTo(mob, end, 1);
+        walkCourse(helper, mob, end);
         boolean[] seen = new boolean[4];
         helper.onEachTick(() -> {
             if (BodyManager.usesPhysicalWalking(mob)) {
@@ -77,10 +107,10 @@ public class FullBlockAscentGameTests {
             for (int y = 2; y <= 7; y++) helper.setBlock(new BlockPos(x,y,z), Blocks.AIR);
         }
         var mob = (net.minecraft.world.entity.Mob) helper.spawn(type, new BlockPos(4,1,1));
-        mob.removeFreeWill();
+        prepareWalker(helper, mob, 9);
         var end = new BlockPos(4,1,11);
         var fence = helper.absolutePos(new BlockPos(4,1,8));
-        helper.walkTo(mob, end, 1);
+        walkCourse(helper, mob, end);
         boolean[] seen = new boolean[4];
         helper.onEachTick(() -> {
             if (BodyManager.usesPhysicalWalking(mob)) {
@@ -100,12 +130,12 @@ public class FullBlockAscentGameTests {
         });
     }
 
-    @GameTest(template="empty5x5", timeoutTicks=300, batch="slab_stairs")
+    @GameTest(template="walkway", timeoutTicks=300, batch="slab_stairs")
     public static void mercenaryWalksUpSixHalfSteps(GameTestHelper helper) {
         walkSixHalfSteps(helper, false);
     }
 
-    @GameTest(template="empty5x5", timeoutTicks=300, batch="slab_stairs")
+    @GameTest(template="walkway", timeoutTicks=300, batch="slab_stairs")
     public static void mercenaryWalksDownSixHalfSteps(GameTestHelper helper) {
         walkSixHalfSteps(helper, true);
     }
@@ -123,10 +153,10 @@ public class FullBlockAscentGameTests {
                 new net.minecraft.resources.ResourceLocation("hundred_years_war", "tacz_mercenary"));
         helper.assertTrue(type != null && type != EntityType.PIG, "mercenary required");
         var mob = (net.minecraft.world.entity.Mob) helper.spawn(type, new BlockPos(2,descending ? 4 : 1,1));
-        mob.removeFreeWill();
+        prepareWalker(helper, mob, 5);
         var end = new BlockPos(2, descending ? 1 : 4, 11);
         var finish = helper.absolutePos(end);
-        helper.walkTo(mob, end.south(), 1);
+        walkCourse(helper, mob, end.south());
         boolean[] walking = {false};
         int[] stable = {0};
         helper.onEachTick(() -> {
@@ -145,12 +175,12 @@ public class FullBlockAscentGameTests {
         });
     }
 
-    @GameTest(template="empty5x5", timeoutTicks=220)
+    @GameTest(template="walkway", timeoutTicks=220, batch="wall_aim")
     public static void skeletonMovesAlongWallWhileAiming(GameTestHelper helper) {
         walkAlongWall(helper, EntityType.SKELETON);
     }
 
-    @GameTest(template="empty5x5", timeoutTicks=220)
+    @GameTest(template="walkway", timeoutTicks=220, batch="wall_aim")
     public static void mercenaryMovesAlongWallWhileAiming(GameTestHelper helper) {
         var type = net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES.getValue(
                 new net.minecraft.resources.ResourceLocation("hundred_years_war", "tacz_mercenary"));
@@ -164,7 +194,7 @@ public class FullBlockAscentGameTests {
             for (int y=1; y<=3; y++) helper.setBlock(new BlockPos(x,y,z), x == 1 ? Blocks.STONE : Blocks.AIR);
         }
         var mob = (net.minecraft.world.entity.Mob) helper.spawn(type, new BlockPos(2,1,1));
-        mob.removeFreeWill();
+        prepareWalker(helper, mob, 5);
         mob.setPos(mob.getX()-.17, mob.getY(), mob.getZ());
         var target = helper.spawnWithNoFreeWill(EntityType.VILLAGER, new BlockPos(3,1,12));
         target.setInvulnerable(true);
@@ -174,14 +204,16 @@ public class FullBlockAscentGameTests {
             mob.setTarget(target);
             mob.setAggressive(true);
         } else equipGunner(mob,target);
-        helper.walkTo(mob, new BlockPos(2,1,10), 1);
+        walkCourse(helper, mob, new BlockPos(2,1,10));
         int[] aimed = {0};
         helper.onEachTick(() -> {
             if (!BodyManager.usesPhysicalWalking(mob)) return;
             var rig = BodyManager.ensure(mob,helper.getLevel()).body;
             if (rig.aiming()) aimed[0]++;
             helper.assertFalse(mob.isInWall(), "ranged host inside wall");
-            helper.assertFalse(helper.getLevel().getBlockCollisions(mob,mob.getBoundingBox().deflate(.01)).iterator().hasNext(), "host footprint embedded");
+            for (var collision : helper.getLevel().getBlockCollisions(mob, mob.getBoundingBox().deflate(.01))) {
+                helper.fail("host footprint " + mob.getBoundingBox() + " embedded in " + collision.bounds(), mob);
+            }
             helper.assertTrue(rig.hipsMc()[0] >= helper.absolutePos(new BlockPos(2,1,1)).getX() + .13, "pelvis inside wall");
             if (aimed[0] >= 5 && mob.getZ() >= helper.absolutePos(new BlockPos(2,1,7)).getZ()) helper.succeed();
         });
@@ -200,7 +232,7 @@ public class FullBlockAscentGameTests {
             }
         }
         var mob = (net.minecraft.world.entity.Mob) helper.spawn(type, new BlockPos(4,descending ? 4 : 1,1));
-        mob.removeFreeWill();
+        prepareWalker(helper, mob, 9);
         if (mob instanceof net.minecraft.world.entity.monster.Zombie zombie) zombie.setBaby(false);
         if (type != EntityType.ZOMBIE) {
             var target = helper.spawnWithNoFreeWill(EntityType.VILLAGER, new BlockPos(4,descending ? 1 : 4,12));
@@ -209,7 +241,7 @@ public class FullBlockAscentGameTests {
         }
         mob.setYRot(0);
         var end = new BlockPos(4,descending ? 1 : 4,11);
-        helper.walkTo(mob, end, 1);
+        walkCourse(helper, mob, end);
         boolean[] walking = {false};
         int[] stable = {0};
         helper.onEachTick(() -> {

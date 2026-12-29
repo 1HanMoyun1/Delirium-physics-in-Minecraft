@@ -3,7 +3,7 @@
 #   .\tools\run-tests.ps1 dev.ragdoll.nm.NmBodyTest         # one class
 #   .\tools\run-tests.ps1 dev.ragdoll.nm.NmBodyTest stands  # one test
 #
-# Needs JAVA_HOME (a JDK 17+). The physics tests load the SDK library and your exported files from
+# Needs JAVA_HOME (a JDK 17+). The physics tests load the SDK library and any optional local data from
 # ACTIVERAGDOLL_CONFIG (default: run/config/activeragdoll). Set both in tools/local.ps1 (not committed),
 # see tools/local.example.ps1.
 param([string]$Class = '', [string]$Test = '')

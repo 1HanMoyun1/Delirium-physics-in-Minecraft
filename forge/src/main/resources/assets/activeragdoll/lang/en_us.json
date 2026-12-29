@@ -1,5 +1,6 @@
 {
-  "activeragdoll.export.instructions": "[Active Ragdoll] Physics is off. In File Explorer, open the GTA IV folder that contains GTAIV.exe and copy the address from the address bar. Click %s, paste the folder path after it, then press Enter.",
+  "activeragdoll.export.instructions": "[Active Ragdoll] GTA IV is optional. To use your own game data, click %s, paste the full path of the folder containing GTAIV.exe, then press Enter.",
+  "activeragdoll.export.unavailable": "[Active Ragdoll] Physics could not start. Check logs/latest.log and install the matching SDK from the release ZIP. Standalone mode needs no GTA IV.",
   "activeragdoll.export.click": "Put the export command in the chat input",
   "activeragdoll.export.platform": "[Active Ragdoll] In-game GTA IV export requires 64-bit Windows.",
   "activeragdoll.export.missing": "[Active Ragdoll] Physics needs the locally installed Delirium SDK. Place delirium_physics.dll in config/activeragdoll for this game instance or use your existing setup.",
@@ -9,7 +10,7 @@
   "activeragdoll.export.directory": "[Active Ragdoll] GTAIV.exe was not found. Paste the full path of the folder that contains GTAIV.exe.",
   "activeragdoll.export.started": "[Active Ragdoll] Exporting GTA IV files on this computer…",
   "activeragdoll.export.success": "[Active Ragdoll] GTA IV files exported. Ragdoll physics is active.",
-  "activeragdoll.export.restart": "[Active Ragdoll] GTA IV files exported and saved. Physics could not start. Restart Minecraft once and check logs/latest.log if it still does not start.",
+  "activeragdoll.export.restart": "[Active Ragdoll] Local GTA IV files saved. Restart Minecraft to load them. Set profile=standalone in activeragdoll.properties to switch back.",
   "activeragdoll.export.failed": "[Active Ragdoll] GTA IV export failed: %s",
   "activeragdoll.options.simulation_distance": "Ragdoll physics distance",
   "activeragdoll.options.simulation_blocks": "%s blocks",

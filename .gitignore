@@ -9,18 +9,17 @@ hs_err_pid*.log
 replay_pid*.log
 
 # Never commit anything taken from GTA IV, or the SDK library built for your machine:
-# every player exports these from their own copy of the game.
+# optional exports stay local. Build the public SDK from the pinned open sources.
 *.dll
 *.so
 *.dylib
 *.kv
 *.xrt
 *.art
-**/nm/build.txt
-**/nm/taskparams.txt
-**/nm/getup.txt
+**/nm/*.txt
 nm-export-*/
 tune.txt
+tune-standalone-*.txt
 activeragdoll.properties
 
 # This machine only: local folders, and the AI hand-off notes

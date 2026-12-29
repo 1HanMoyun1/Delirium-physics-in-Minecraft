@@ -73,9 +73,10 @@ public final class ItemMerging {
 
     static boolean canMergePair(ItemEntity a, ItemEntity b) {
         if (a == b || a.getClass() != b.getClass()) return false;
-        if (a instanceof DroppedWeaponEntity da && b instanceof DroppedWeaponEntity db
-                && Math.abs(da.handScale() - db.handScale()) >= 1e-3f) {
-            return false;
+        if (a instanceof DroppedWeaponEntity da && b instanceof DroppedWeaponEntity db) {
+            if (Math.abs(da.handScale() - db.handScale()) >= 1e-3f) return false;
+            // A merged entity has only one expiry. Never extend old equipment or shorten a newer drop.
+            if (a.lifespan - a.getAge() != b.lifespan - b.getAge()) return false;
         }
         if (!Objects.equals(((ItemEntityAccessor) a).activeragdoll$target(),
                 ((ItemEntityAccessor) b).activeragdoll$target())) {
@@ -153,7 +154,8 @@ public final class ItemMerging {
                             ItemEntityAccessor sAcc = (ItemEntityAccessor) source;
                             target.setItem(tStack.copyWithCount(tStack.getCount() + moved));
                             target.setPickUpDelay(Math.max(tAcc.activeragdoll$pickupDelay(), sAcc.activeragdoll$pickupDelay()));
-                            tAcc.activeragdoll$setAge(Math.min(target.getAge(), source.getAge()));
+                            if (!(target instanceof DroppedWeaponEntity))
+                                tAcc.activeragdoll$setAge(Math.min(target.getAge(), source.getAge()));
 
                             if (moved >= sStack.getCount()) {
                                 source.setItem(ItemStack.EMPTY);

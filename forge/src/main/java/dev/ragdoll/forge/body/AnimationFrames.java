@@ -33,6 +33,12 @@ public final class AnimationFrames {
     }
 
     public static Gait gait(LivingEntity entity) {
+        // Publish a pair of stroke samples through the same packet as walking. Wrapping the start
+        // only keeps interpolation continuous across the end of a cycle and on long-running worlds.
+        if (HostTypes.swimming(entity)) {
+            float start = (float) ((entity.level().getGameTime() * .16 + entity.getId()) % (2 * Math.PI));
+            return new Gait(start, start + .16f, 0, entity.yBodyRotO, entity.yBodyRot);
+        }
         double scale = HostTypes.size(entity).body;
         double distance = Math.hypot(entity.getX() - entity.xo, entity.getZ() - entity.zo);
         float amount = distance > 1 || !entity.onGround() ? 0 : (float) Math.min(1, distance / (.22 * scale));
@@ -60,10 +66,16 @@ public final class AnimationFrames {
         double yaw = Mth.rotLerp(delta, gait.previousYaw(), gait.yaw());
         double phase = Mth.lerp(delta, gait.previousPhase(), gait.phase());
         double[] hips={(x-origin[0])/size.body,-(z-origin[2])/size.body,(y-origin[1])/size.body+.75};
-        if (HostTypes.swimming(entity)) {
-            return McRig.swimmingPose(hips, yaw, (entity.tickCount + delta) * .16);
+        double surface = HostTypes.swimSurface(entity);
+        boolean swimming = Double.isFinite(surface);
+        double[][] frame;
+        if (swimming) {
+            // At the surface keep the pelvis just submerged. Deeper swimmers follow their actual depth.
+            hips[2] = Math.min(hips[2], (surface - origin[1]) / size.body - .06);
+            frame = McRig.swimmingPose(hips, yaw, phase);
+        } else {
+            frame = McRig.walkingPose(hips, yaw, phase, Mth.lerp(delta, gait.previousAmount(), gait.amount()));
         }
-        double[][] frame=McRig.walkingPose(hips,yaw,phase,Mth.lerp(delta, gait.previousAmount(), gait.amount()));
         double headYaw=entity.yHeadRotO+net.minecraft.util.Mth.wrapDegrees(entity.yHeadRot-entity.yHeadRotO)*delta;
         double pitch=entity.xRotO+(entity.getXRot()-entity.xRotO)*delta;
         double[] turn=dev.ragdoll.pose.M.qAxisAngle(new double[]{0,0,1},Math.toRadians(-net.minecraft.util.Mth.wrapDegrees((float)(headYaw-yaw))));
@@ -71,7 +83,7 @@ public final class AnimationFrames {
         int head=McRig.HEAD_B;
         double[] q=dev.ragdoll.pose.M.qMul(turn,dev.ragdoll.pose.M.qMul(java.util.Arrays.copyOfRange(frame[head],3,7),nod));
         System.arraycopy(q,0,frame[head],3,4);
-        AnimationCombat.apply(frame, entity, delta, yaw);
+        AnimationCombat.apply(frame, entity, delta, yaw, swimming);
         return frame;
     }
 }

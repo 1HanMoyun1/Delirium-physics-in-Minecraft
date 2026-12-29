@@ -13,7 +13,7 @@ import java.util.Arrays;
 import java.util.List;
 
 class NmBodyTest {
-    /** The config folder with the SDK library and your exported files: ACTIVERAGDOLL_CONFIG, else run/config/activeragdoll. */
+    /** The config folder with the SDK library and any optional local export. */
     static final Path CFG = Path.of(System.getenv().getOrDefault("ACTIVERAGDOLL_CONFIG", "run/config/activeragdoll")).toAbsolutePath();
 
     static List<double[]> floor() {
@@ -218,14 +218,21 @@ class NmBodyTest {
         if (movedC < 0.1) throw new AssertionError("walking into a corpse didn't push it");
     }
 
-    /** GTA's get-up clips on our rig: lying at the start, standing on the bind pose at the end. */
+    /** Both sources must go from the floor to the standing bind pose, on the front and back. */
     @Test
-    void gtaClipsRetarget() {
-        GetUpClips c = GetUpClips.load(CFG.resolve("nm").resolve("getup.txt"));
-        if (c == null) throw new AssertionError("getup.txt did not load");
+    void getUpFramesMatchTheActiveProfile() {
+        GetUpClips c = nm().clips;
+        if (nm().standalone && c != null) throw new AssertionError("standalone loaded local clips");
         for (int k = 0; k < 2; k++) {
-            double[][][] f = c.frames[k];
-            System.out.printf("clip %s %.2fs %d frames%n", k == 0 ? "front" : "back", c.duration[k], f.length);
+            double[][][] f;
+            if (c != null) {
+                f = c.frames[k];
+            } else {
+                f = new double[21][][];
+                for (int i = 0; i < f.length; i++) {
+                    f[i] = McRig.getUpPose(k == 0, i / 20.0, new double[]{0,0}, 0, 0);
+                }
+            }
             for (int i = 0; i < f.length; i += Math.max(1, f.length / 8)) report(f[i], i);
             report(f[f.length - 1], f.length - 1);
             double[][] e = f[f.length - 1];

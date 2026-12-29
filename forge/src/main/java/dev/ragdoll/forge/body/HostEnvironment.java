@@ -132,6 +132,18 @@ final class HostEnvironment {
         return drop <= .125 * bodyScale ? Step.BALANCE_DOWN : Step.DOWN;
     }
 
+    /** A swinging foot can catch a thin post or pane even when the navigation footprint fits. */
+    static boolean nearNarrowObstacle(ServerLevel level, Mob mob, double scale) {
+        // Cover the trailing foot until the pelvis has travelled a full step past the corner.
+        var lane = AABB.ofSize(mob.position().add(0, .85 * scale, 0), 2.3 * scale, .3 * scale, 2.3 * scale);
+        for (var shape : level.getBlockCollisions(mob, lane)) {
+            for (AABB box : shape.toAabbs()) {
+                if (box.intersects(lane) && Math.min(box.getXsize(), box.getZsize()) < .5) return true;
+            }
+        }
+        return false;
+    }
+
     static boolean onStairTread(ServerLevel level, Mob mob) {
         var tread = level.getBlockState(mob.blockPosition());
         var support = level.getBlockState(BlockPos.containing(mob.getX(), mob.getY() - .02, mob.getZ()));

@@ -56,11 +56,14 @@ public final class CorpsePassthroughGameTests {
         boolean[] done = {false};
         AABB area = new AABB(helper.absolutePos(new BlockPos(2, 1, 2))).inflate(3);
 
-        helper.runAtTickTime(45, () -> {
+        // Measure displacement after the fall has settled. A corpse can still roll
+        // under its own weight at tick 45, before the walker even touches it.
+        helper.runAtTickTime(85, () -> {
             var corpses = helper.getLevel().getEntitiesOfClass(RagdollEntity.class, area, RagdollEntity::isCorpse);
             helper.assertTrue(corpses.size() == 1 && corpses.get(0).physicsBody() != null,
                     "expected 1 settled corpse, found " + corpses.size());
             corpse[0] = corpses.get(0);
+            helper.assertTrue(corpse[0].physicsBody().movingSlowly(.15), "corpse still moving before the walk");
             double[] h = corpse[0].physicsBody().hipsMc();
             beforeHips[0] = new Vec3(h[0], h[1], h[2]);
 

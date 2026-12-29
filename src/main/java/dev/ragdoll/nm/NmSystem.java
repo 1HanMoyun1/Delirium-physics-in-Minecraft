@@ -14,12 +14,12 @@ import java.util.EnumMap;
 import java.util.Properties;
 
 /**
- * Process-wide Delirium setup: loads the SDK library, unlocks it with the player's own GTA IV,
- * loads the exported character / build / task tuning and fits the body to the Minecraft biped.
- * Nothing from GTA IV ships with the mod: every path points at the player's own files.
+ * Process-wide Delirium setup. Fit the standalone character or the player's local export
+ * to a common Minecraft biped. Changing profiles requires restarting the game.
  */
 public final class NmSystem {
     public final NmLib lib;
+    public final boolean standalone;
     public final boolean detachedContactsSupported;
     public final boolean staticImpactsSupported;
     public final Pointer baseBuild;
@@ -90,6 +90,11 @@ public final class NmSystem {
 
     public static boolean ready() { return instance != null; }
 
+    public static boolean usingStandalone() {
+        NmSystem current = instance;
+        return current != null && current.standalone;
+    }
+
     private NmSystem(Path configDir) throws IOException {
         this.dir = configDir;
         java.util.List<String> restored = BundledConfig.restore(configDir, NmSystem.class.getClassLoader());
@@ -99,31 +104,31 @@ public final class NmSystem {
         if (Files.exists(props)) try (InputStream in = Files.newInputStream(props)) { p.load(in); }
         Path libPath = configDir.resolve(p.getProperty("library", "delirium_physics.dll")).toAbsolutePath();
         Path nmDir = configDir.resolve(p.getProperty("nm", "nm"));
-        // `gta` is your GTA IV folder, its GTAIV.exe, or the numbers file exported once from it (nm/numbers.kv).
-        // A relative path is taken from this config folder (keeps non-ASCII folder names out of the file);
-        // left empty, nm/numbers.kv is used when it's there.
-        Path numbers = nmDir.resolve(NUMBERS_FILE).toAbsolutePath();
-        String gtaProp = p.getProperty("gta", "").trim();
-        Path gtaPath = gtaProp.isEmpty() ? (Files.isRegularFile(numbers) ? numbers : null) : configDir.resolve(gtaProp).toAbsolutePath();
-        if (gtaPath == null) throw new IllegalStateException("Set gta= in " + props
-                + " to your GTA IV folder (the one with GTAIV.exe in it), or put nm/" + NUMBERS_FILE + " exported from it in " + nmDir);
-        String gta = gtaPath.toString();
-        boolean fromNumbersFile = isNumbersFile(gtaPath);
+        PhysicsProfile profile = PhysicsProfile.select(configDir, nmDir, p);
+        standalone = profile.standalone();
         if (!Files.exists(libPath)) throw new IllegalStateException("Delirium library not found: " + libPath);
         // the SDK takes UTF-8 paths (JNA's default is the system code page: GBK breaks Chinese folder names)
         lib = Native.load(libPath.toString(), NmLib.class, java.util.Map.of(com.sun.jna.Library.OPTION_STRING_ENCODING, "UTF-8"));
         detachedContactsSupported = supportsDetachedContacts(lib);
         staticImpactsSupported = supportsStaticImpacts(lib);
         lib.nm_crash_report(utf8(configDir.toAbsolutePath().toString()));
-        int unlocked = lib.nm_unlock(utf8(gta));
-        if (unlocked != 0 && fromNumbersFile) throw new IllegalStateException("nm_unlock " + gta + ": " + lastError()
-                + " (a numbers file needs the Delirium SDK built with nm_export_numbers; the upstream release library only reads"
-                + " GTAIV.exe: set gta= to your GTA IV folder instead)");
-        check(unlocked, "nm_unlock (your GTA IV folder or nm/" + NUMBERS_FILE + ": " + gta + ")");
-        if (fromNumbersFile) LOG.info("Delirium numbers read from {} (no GTA IV install needed)", gta);
-        else exportNumbers(numbers);
-        check(lib.nm_init(utf8(nmDir.resolve("character.xrt").toAbsolutePath().toString())), "nm_init character.xrt");
-        check(lib.nm_load_task_params(utf8(nmDir.resolve("taskparams.txt").toAbsolutePath().toString())), "nm_load_task_params");
+        if (standalone) {
+            try {
+                baseBuild = lib.nm_build_standalone();
+            } catch (UnsatisfiedLinkError oldLibrary) {
+                throw new IllegalStateException("Standalone physics needs the matching Active Ragdoll 0.4+ SDK. Replace "
+                        + libPath + " and restart Minecraft.", oldLibrary);
+            }
+            if (baseBuild == null) throw new IllegalStateException("nm_build_standalone: " + lastError());
+        } else {
+            Path source = profile.gtaSource();
+            check(lib.nm_unlock(utf8(source.toString())), "nm_unlock (local GTA IV profile)");
+            if (!isNumbersFile(source)) exportNumbers(nmDir.resolve(NUMBERS_FILE).toAbsolutePath());
+            check(lib.nm_init(utf8(nmDir.resolve("character.xrt").toAbsolutePath().toString())), "nm_init character.xrt");
+            check(lib.nm_load_task_params(utf8(nmDir.resolve("taskparams.txt").toAbsolutePath().toString())), "nm_load_task_params");
+            baseBuild = lib.nm_build_load(utf8(nmDir.resolve("build.txt").toAbsolutePath().toString()));
+            if (baseBuild == null) throw new IllegalStateException("nm_build_load: " + lastError());
+        }
         // the Playroom's choice: a pushed body keeps stepping as long as it takes instead of giving up
         // after the game's step count (a long stagger rather than a sudden drop)
         lib.nm_set_step_limit(0);
@@ -131,9 +136,7 @@ public final class NmSystem {
         lib.nm_set_headshot_kills(0);
         check(lib.nm_set_surface(BlockMesh.ICE, 0.05f, 0.08f), "register ice surface");
         check(lib.nm_set_surface(BlockMesh.SLIME, 0.65f, 0.85f), "register slime surface");
-        lib.nm_tune_file(utf8(configDir.resolve("tune.txt").toAbsolutePath().toString()));
-        baseBuild = lib.nm_build_load(utf8(nmDir.resolve("build.txt").toAbsolutePath().toString()));
-        if (baseBuild == null) throw new IllegalStateException("nm_build_load: " + lastError());
+        lib.nm_tune_file(utf8(configDir.resolve(standalone ? "tune-standalone-v1.txt" : "tune.txt").toAbsolutePath().toString()));
 
         // map our bones to NM parts by name, then let nm_rig_joints fill knees/spine/neck/clavicles
         int[] m = new int[McRig.BONES];
@@ -150,14 +153,13 @@ public final class NmSystem {
         // the Minecraft head is a 0.5 block cube, twice a person's: a bigger, higher head capsule
         lib.nm_build_set_head(build, 0.06f * scale, 1.9f);
         adult = fittedBody(build, scale, BipedSize.ADULT);
-        // a Minecraft body isn't shaped like the game man (short legs, big head): search the game's own
-        // balance settings for ones it stands with (cached in tune.txt after the first run)
+        // Tune for short legs and a large head. Each profile keeps its own cache.
         long t0 = System.nanoTime();
         tuneResult = lib.nm_build_tune(build, 64);
         tuneMillis = (System.nanoTime() - t0) / 1_000_000;
         // GTA IV's get-up animations exported from the player's game (tools/getup-export); our own
         // keyframes when the file isn't there
-        clips = GetUpClips.load(nmDir.resolve("getup.txt"));
+        clips = standalone ? null : GetUpClips.load(nmDir.resolve("getup.txt"));
     }
 
     private static boolean supportsDetachedContacts(NmLib lib) {

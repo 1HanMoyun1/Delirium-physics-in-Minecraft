@@ -75,16 +75,18 @@ public final class RagdollGameTests {
         zombie.hurt(helper.getLevel().damageSources().arrow(arrow, null), 3);
     }
 
-    @GameTest(template = "empty5x5", timeoutTicks = 220, batch = "carpet_descent")
+    @GameTest(template = "walkway", timeoutTicks = 220, batch = "carpet_descent")
     public static void zombieWalksOverCarpetAndDownAHalfBlock(GameTestHelper helper) {
         for (int x = 0; x < 5; x++) {
             for (int z = 0; z < 10; z++) {
                 helper.setBlock(new BlockPos(x, 0, z), z < 5 ? Blocks.STONE : Blocks.STONE_SLAB);
-                if (z == 3) helper.setBlock(new BlockPos(x, 1, z), Blocks.WHITE_CARPET);
+                helper.setBlock(new BlockPos(x, 1, z), z == 3 ? Blocks.WHITE_CARPET : Blocks.AIR);
             }
         }
         Zombie zombie = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(2, 1, 1));
+        zombie.setBaby(false);
         zombie.setYRot(0);
+        zombie.setYBodyRot(0);
         helper.walkTo(zombie, new BlockPos(2, 1, 8), 1.0f);
         double baseY = helper.absolutePos(new BlockPos(2, 1, 1)).getY();
         double carpetZ = helper.absolutePos(new BlockPos(2, 1, 3)).getZ();
@@ -465,6 +467,14 @@ public final class RagdollGameTests {
 
     /** The test world is underground: a firing lane 13 blocks long to the -z side (tests sit side by side along x), and an invisible shooter. */
     static net.minecraft.world.entity.LivingEntity range(GameTestHelper helper) {
+        // The firing lane extends beyond the 5x5 template into the previous test row.
+        // Only clear leftover targets in the headless test world, outside this fixture.
+        if (helper.getLevel().getServer() instanceof net.minecraft.gametest.framework.GameTestServer) {
+            AABB lane = new AABB(helper.absolutePos(new BlockPos(0, 1, -13)),
+                    helper.absolutePos(new BlockPos(5, 4, 0)));
+            helper.getLevel().getEntities((Entity) null, lane, e -> e instanceof Mob || e instanceof RagdollEntity)
+                    .forEach(Entity::discard);
+        }
         for (int x = 0; x <= 4; x++) for (int z = -13; z <= 4; z++) {
             helper.setBlock(new BlockPos(x, 0, z), Blocks.STONE);
             helper.setBlock(new BlockPos(x, 4, z), Blocks.STONE);
@@ -522,16 +532,15 @@ public final class RagdollGameTests {
         RagdollEntity[] corpse = {null};
         double[][] before = {null};
         double[][] control = {null};
+        AABB targetArea = new AABB(helper.absolutePos(new BlockPos(2, 1, 2))).inflate(2);
         helper.runAfterDelay(80, () -> {
-            AABB area = new AABB(helper.absolutePos(BlockPos.ZERO)).inflate(6);
-            var found = helper.getLevel().getEntitiesOfClass(RagdollEntity.class, area, RagdollEntity::isCorpse);
-            if (!found.isEmpty()) control[0] = found.get(0).physicsBody().renderState();
+            var found = helper.getLevel().getEntitiesOfClass(RagdollEntity.class, targetArea, RagdollEntity::isCorpse);
+            helper.assertTrue(found.size() == 1, "expected one corpse on the firing platform");
+            corpse[0] = found.get(0);
+            control[0] = corpse[0].physicsBody().renderState();
         });
         helper.runAfterDelay(90, () -> {
-            AABB area = new AABB(helper.absolutePos(BlockPos.ZERO)).inflate(6);
-            var found = helper.getLevel().getEntitiesOfClass(RagdollEntity.class, area, RagdollEntity::isCorpse);
-            helper.assertTrue(!found.isEmpty(), "no corpse to shoot");
-            corpse[0] = found.get(0);
+            helper.assertTrue(corpse[0].isAlive(), "no corpse to shoot");
             before[0] = corpse[0].physicsBody().renderState();
             if (control[0] != null) RagdollForge.LOG.info("[test] corpse moved {} m in the 10 ticks before the shot", maxMove(control[0], before[0]));
             Vec3 chest = HostEnvironmentTestAccess.chest(corpse[0]);

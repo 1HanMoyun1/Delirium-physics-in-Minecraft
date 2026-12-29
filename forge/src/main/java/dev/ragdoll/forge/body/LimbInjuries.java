@@ -1,6 +1,7 @@
 package dev.ragdoll.forge.body;
 
 import dev.ragdoll.forge.AnimationOptions;
+import dev.ragdoll.forge.compat.HundredYearsWar;
 import dev.ragdoll.nm.NmBody;
 import dev.ragdoll.physics.Skeleton;
 import net.minecraft.core.registries.Registries;
@@ -87,6 +88,7 @@ public final class LimbInjuries {
     }
 
     static boolean update(Mob mob, NmBody body) {
+        if (CorpseEquipment.releasing(mob)) return active(mob);
         long now = mob.level().getGameTime();
         boolean enabled = AnimationOptions.LIMB_INJURIES.get();
         boolean active = false;
@@ -104,18 +106,42 @@ public final class LimbInjuries {
             boolean left = i == 1;
             var hand = left == (mob.getMainArm() == HumanoidArm.LEFT) ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
             ItemStack held = mob.getItemInHand(hand);
-            if (held.isEmpty()) held = dev.ragdoll.forge.compat.HundredYearsWar.stowedEquipment(mob,
+            if (held.isEmpty()) held = HundredYearsWar.stowedEquipment(mob,
                     hand == InteractionHand.MAIN_HAND ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND);
             if (held.isEmpty() || (!unusable(mob, left) && !(unusable(mob, !left) && needsBothHands(held)))) continue;
             CorpseEquipment.releaseMobHand(mob, body, hand, left);
+            if (!mob.isAlive()) return active;
         }
         boolean left = mob.getMainArm() == HumanoidArm.LEFT;
-        if (unusable(mob, left) && !unusable(mob, !left) && mob.getMainHandItem().isEmpty()) {
-            ItemStack remaining = mob.getOffhandItem();
+        if (unusable(mob, left) && !unusable(mob, !left) && mob.getMainHandItem().isEmpty()
+                && HundredYearsWar.stowedEquipment(mob, EquipmentSlot.MAINHAND).isEmpty()) {
+            switchMainArm(mob, left);
+        }
+        return active;
+    }
+
+    /** The soldier can keep a second record of its shield even while the hand is visible. */
+    private static void switchMainArm(Mob mob, boolean left) {
+        ItemStack remaining = mob.getOffhandItem();
+        ItemStack stored = HundredYearsWar.stowedEquipment(mob, EquipmentSlot.OFFHAND).copy();
+        boolean moveStored = !stored.isEmpty() && (remaining.isEmpty() || HundredYearsWar.intrinsicEquipment(mob, remaining));
+        try {
+            if (moveStored) {
+                HundredYearsWar.clearStowedEquipment(mob, EquipmentSlot.OFFHAND);
+                HundredYearsWar.setStowedEquipment(mob, EquipmentSlot.MAINHAND, stored);
+            }
             mob.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
             mob.setLeftHanded(!left);
             mob.setItemInHand(InteractionHand.MAIN_HAND, remaining);
+        } catch (RuntimeException error) {
+            mob.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            mob.setLeftHanded(left);
+            mob.setItemInHand(InteractionHand.OFF_HAND, remaining);
+            if (moveStored) {
+                HundredYearsWar.clearStowedEquipment(mob, EquipmentSlot.MAINHAND);
+                HundredYearsWar.setStowedEquipment(mob, EquipmentSlot.OFFHAND, stored);
+            }
+            throw error;
         }
-        return active;
     }
 }

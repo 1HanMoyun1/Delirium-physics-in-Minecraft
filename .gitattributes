@@ -1,1 +1,4 @@
 native-patches/*.patch text eol=lf
+native-patches/standalone/* text eol=lf
+# Preserve the original spacing in the pinned, hash-checked upstream table.
+native-patches/standalone/kv-own.txt whitespace=-blank-at-eol

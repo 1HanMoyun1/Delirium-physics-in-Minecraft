@@ -1,19 +1,46 @@
-# Delirium SDK patches
+# Delirium SDK for Active Ragdoll
 
-Build the patched SDK from [SpringBridgee/delirium-physics at c110e0e](https://github.com/SpringBridgee/delirium-physics/commit/c110e0e). From that checkout, apply `detached-contact-routing.patch`, `static-terrain-impact.patch`, and `item-world-dependency.patch` from this directory in that order with `git apply <path-to-patch>`. Run the build script below to add the Forge exporter and the item physics module.
+Forge 0.4.0 uses the Delirium Physics 0.9.3 C SDK with Rapier and an [open standalone profile](standalone/README.md). The [Windows x64 package](https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/releases/download/v0.4.0/active-ragdoll-forge-0.4.0-windows-x64.zip) contains the library in `config/activeragdoll/`. The public JAR contains no native code. GTA IV and local exports are optional. Do not package a player's configuration directory or a DLL from that directory.
 
-- `detached-contact-routing.patch` routes state writes and impulses to the detached articulation. It exports `nm_detached_contacts_supported`, which Forge checks before allowing new cuts.
-- `static-terrain-impact.patch` reports the strongest fast contact with the static terrain mesh or fallback wall boxes from the last native step. It applies Delirium's building-impact damage formula and returns the struck part, approach speed, normal impulse, point and surface normal. Forge owns the health change and reconciles ground impacts with vanilla fall damage. Older SDKs continue to work with their existing damage behavior.
-- `item-world.rs` provides the Rapier rigid-body world for dropped items. `item-world-dependency.patch` adds its Rapier dependency to the SDK crate.
-- `gta-export.rs` uses Delirium's data readers to reproduce the playroom's PC export for the in-game setup command.
-  The build script adds it to the SDK as `nm_export_gta_files`. Forge calls this function on a separate instance of the
-  locally installed SDK while it prepares the player's files. The public mod JAR contains Java code and game resources.
+## Build the published SDK
 
-On Windows, the result is `target/debug/delirium_physics.dll`. Place it in your local `config/activeragdoll` directory.
-The same GTA IV exports and numbers file used by the Forge 0.3.2 SDK are compatible.
+Download [active-ragdoll-sdk-0.4.0-source.zip](https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/releases/download/v0.4.0/active-ragdoll-sdk-0.4.0-source.zip), verify it against the release's SHA256SUMS.txt and unpack it. This is the patched three-crate workspace used for the DLL. It includes the replacements, lockfile and C header. The Playroom and its assets are outside the build.
 
-## Reproducible optional release build
+Use a Rust toolchain supporting the 2024 edition and a Windows x64 linker. From the directory containing `Cargo.lock` and `.cargo/config.toml`, run the following in PowerShell.
 
-`./native-patches/build-sdk.ps1 -SdkRoot <sdk-checkout>` builds the SDK library from the SDK root, preserving its `.cargo/config.toml` target flags. Optional CargoHome/RustupHome support a local toolchain. This does not change the upstream dev-profile recommendation above.
+```powershell
+$env:CARGO_PROFILE_DEV_DEBUG = '0'
+$env:CARGO_PROFILE_DEV_INCREMENTAL = 'false'
+$env:CARGO_PROFILE_DEV_SPLIT_DEBUGINFO = 'off'
+$env:RUSTFLAGS = '-C target-cpu=x86-64-v3'
+cargo build --locked -p delirium-sdk --lib
+```
 
-Cargo searches for config relative to its working directory. Build from the SDK root to preserve its x86-64-v3 flags and use hardware that supports the configured target. Apply the three patches before running the script.
+The output is `target/debug/delirium_physics.dll`. Use the optimized dev profile (`opt-level = 3`) and a CPU supporting x86-64-v3, including AVX2 and FMA. The distribution was built with Rust 1.101.0 for `x86_64-pc-windows-gnu` and LLVM-MinGW UCRT. The source package includes the specific GNU linker flags. With MSVC, Cargo also sets the target CPU in the workspace config. Config discovery starts in the current directory. Switching toolchain, target or profile can change simulation results.
+
+## Reapply the patches to upstream
+
+Start from a fresh checkout of [SpringBridgee/delirium-physics at c110e0e](https://github.com/SpringBridgee/delirium-physics/commit/c110e0ebb47d6abcd203e2e8eb0ba3009a8336b6). From the Active Ragdoll repository, point `$sdk` to that checkout.
+
+```powershell
+$sdk = (Resolve-Path ../delirium-physics).Path
+$patches = (Resolve-Path ./native-patches).Path
+foreach ($name in 'detached-contact-routing', 'static-terrain-impact', 'item-world-dependency', 'profile-isolation') {
+    git -C $sdk apply --ignore-space-change "$patches/$name.patch"
+    if ($LASTEXITCODE) { throw "Cannot apply $name" }
+}
+./native-patches/build-sdk.ps1 -SdkRoot $sdk
+```
+
+The script checks the three pinned inputs, adds the modules and invokes Cargo with `--locked`. Optional `-CargoHome` and `-RustupHome` select an existing toolchain. For the GNU target, set `RUSTFLAGS` as above. Use the release source ZIP for the exact dependency set of the reduced workspace.
+
+| Change | Effect |
+| --- | --- |
+| `detached-contact-routing.patch` | Sends state writes and impulses to detached parts. Forge checks `nm_detached_contacts_supported` before allowing new cuts. |
+| `static-terrain-impact.patch` | Reports the strongest fast terrain contact. Forge reconciles its damage with vanilla fall damage. |
+| `item-world-dependency.patch` and `item-world.rs` | Add Rapier 0.36.1 and the C interface for physical drops. |
+| `standalone-values.rs`, `standalone.rs` and `standalone/` | Supply the replacement table, character and task settings. `nm_build_standalone()` returns an owned build to release with `nm_build_destroy`. |
+| `profile-isolation.patch` | Keeps the process-wide standalone and local profiles separate. Initialize one profile before creating agents. Restart to change it. |
+| `gta-export.rs` | Provides `nm_export_gta_files` for the optional singleplayer command. The exporter uses a separate library instance and keeps the result on the player's computer. |
+
+For a clean smoke test put the newly built library alone in `config/activeragdoll`. Follow [the development guide](../docs/dev.md) to run the core tests and Forge GameTests.

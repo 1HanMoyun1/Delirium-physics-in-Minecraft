@@ -31,9 +31,9 @@ public final class AnimationCombat {
     public static void shot(LivingEntity entity) { SHOTS.put(entity,entity.level().getGameTime()); }
     public static void remove(LivingEntity entity) { SHOTS.remove(entity); }
 
-    static void apply(double[][] pose, LivingEntity entity, float delta, double bodyYaw) {
-        if (!(entity instanceof Mob mob) || BodyManager.unarmedZombie(entity)) return;
-        if (!mob.isAggressive() && mob.getTarget() == null && !ranged(mob.getUseItem())) {
+    static void apply(double[][] pose, LivingEntity entity, float delta, double bodyYaw, boolean swimming) {
+        if (!(entity instanceof Mob mob) || !swimming && BodyManager.unarmedZombie(entity)) return;
+        if (!swimming && !mob.isAggressive() && mob.getTarget() == null && !ranged(mob.getUseItem())) {
             CombatMotion.Frame activity = ResidentMotion.sample(mob, delta);
             if (activity != null) {
                 applyArms(pose, activity, mob.getMainArm() == HumanoidArm.LEFT);
@@ -85,7 +85,8 @@ public final class AnimationCombat {
                 weight=weapon.getItem() instanceof CrossbowItem && mob.isAggressive()?1:1-progress*progress;
             }
         }
-        if(action==null && idle==null)return;
+        // A carried item alone must not replace a swimming stroke with the standing idle pose.
+        if (action == null && (swimming || idle == null)) return;
         float headYaw=Mth.rotLerp(delta,entity.yHeadRotO,entity.yHeadRot);
         float aim=(float)Math.toRadians(Mth.clamp(Mth.wrapDegrees(headYaw-(float)bodyYaw),-55,55));
         float pitch=(float)Math.toRadians(Mth.clamp(Mth.lerp(delta,entity.xRotO,entity.getXRot()),-50,50));

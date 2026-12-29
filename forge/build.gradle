@@ -18,6 +18,7 @@ base {
     archivesName = project.archives_base_name
 }
 
+def gameTestDir = project.file(project.findProperty('gameTestDirectory') ?: 'run-test')
 
 minecraft {
     mappings channel: 'official', version: project.minecraft_version
@@ -32,7 +33,7 @@ minecraft {
         }
         // headless smoke test: loads the mod, applies the mixins, starts Delirium, runs the game tests, stops
         gameTestServer {
-            workingDirectory project.file('run-test')
+            workingDirectory gameTestDir
             property 'forge.logging.console.level', 'info'
             property 'mixin.env.remapRefMap', 'true'
             property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
@@ -40,6 +41,18 @@ minecraft {
             property 'activeragdoll.debugGuns', 'true'
             property 'activeragdoll.testSimulateWithoutPlayers', 'true'
             mods { activeragdoll { source sourceSets.main } }
+        }
+    }
+}
+
+// Forge runs the structures at Y=-60. Random caves can pour water and gravel into
+// the lanes. Use an empty, shaded test world and leave existing servers untouched.
+tasks.matching { it.name == 'runGameTestServer' }.configureEach {
+    doFirst {
+        def settings = new File(gameTestDir, 'server.properties')
+        if (!settings.exists() && !new File(gameTestDir, 'world').exists()) {
+            gameTestDir.mkdirs()
+            settings.bytes = project.file('gametest-server.properties').bytes
         }
     }
 }
@@ -138,9 +151,11 @@ def verifyPublicJar = tasks.register('verifyPublicJar') {
     doLast {
         new java.util.zip.ZipFile(tasks.jar.archiveFile.get().asFile).withCloseable { jar ->
             def unexpected = jar.entries().findAll { entry ->
-                def name = entry.name.toLowerCase(Locale.ROOT)
-                !entry.directory && (name.startsWith('private-config/') ||
-                        name ==~ /.*\.(exe|bat|cmd|com|scr|msi|ps1|dll|so|dylib|kv|xrt|rpf|art)/)
+                def name = '/' + entry.name.replace('\\', '/').toLowerCase(Locale.ROOT)
+                !entry.directory && (name.contains('/private-config/') ||
+                        name.endsWith('/activeragdoll.properties') ||
+                        name ==~ /.*\/nm(?:-export-[^\/]*)?\/.*\.txt/ ||
+                        name ==~ /.*\.(exe|bat|cmd|com|scr|msi|ps1|dll|so|dylib|kv|xrt|rpf|art|xex|jar|zip)/)
             }
             if (unexpected) {
                 throw new GradleException("Unexpected files in the public Forge JAR: ${unexpected*.name}")

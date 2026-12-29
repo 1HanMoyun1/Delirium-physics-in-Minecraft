@@ -41,8 +41,7 @@ public final class ClientBlood {
             this.p=this.previous=p; strength=.35f;
             phase=RandomSource.create(Double.doubleToLongBits(p.x*31+p.z*17+p.y)).nextDouble()*Math.PI*2;
         }
-        float density(double x,double z,float time) {
-            double radius=.16+.065*Math.sqrt(time+1);
+        float density(double x,double z,float time,double radius,double opacity) {
             double angle=phase+.002*time, c=Math.cos(angle),s=Math.sin(angle);
             double u=(x*c-z*s)/radius,v=(x*s+z*c)/radius;
             double cloud=Math.exp(-2.4*(u*u+v*v));
@@ -52,8 +51,7 @@ public final class ClientBlood {
                 cloud+=.45*Math.exp(-5*(dx*dx+dz*dz));
             }
             double tendrils=.78+.22*Math.sin(6*u+Math.sin(v*4)+phase)*Math.sin(v*5-phase);
-            double dilution=.5/(.5+radius*radius);
-            return (float)Math.min(.65,cloud*tendrils*strength*dilution*Math.pow(Math.max(0,1-time/300),1.4));
+            return (float)Math.min(.65,cloud*tendrils*opacity);
         }
     }
     private static void waterBlood(ClientLevel level, Vec3 point, ImpactMaterial material) {
@@ -167,7 +165,7 @@ public final class ClientBlood {
         for(var it=WATER.iterator();it.hasNext();) {
             WaterBlood patch=it.next();patch.previous=patch.p;
             BlockPos pos=BlockPos.containing(patch.p.add(0,-.05,0));
-            if(++patch.age>=300 || !level.hasChunkAt(pos)
+            if(!WaterBloodFade.visible(patch.strength, ++patch.age) || !level.hasChunkAt(pos)
                     || !level.getFluidState(pos).is(net.minecraft.tags.FluidTags.WATER)) {it.remove();continue;}
             Vec3 flow=level.getFluidState(pos).getFlow(level,pos).multiply(.025,0,.025);
             Vec3 next=patch.p.add(flow);
@@ -279,8 +277,10 @@ public final class ClientBlood {
         for(WaterBlood patch:WATER) {
             if(patch.p.distanceToSqr(camera)>48*48)continue;
             float time=patch.age+event.getPartialTick();
+            double radius=WaterBloodFade.radius(time), extent=radius*1.7;
+            double opacity=WaterBloodFade.opacity(patch.strength,time,radius);
+            if (opacity * WaterBloodFade.MAX_CLOUD < WaterBloodFade.CUTOFF) continue;
             Vec3 origin=patch.previous.lerp(patch.p,event.getPartialTick());
-            double radius=.16+.065*Math.sqrt(time+1), extent=radius*1.7;
             // A continuous density field gives translucent wisps without visible square patches.
             // Align tiles to block boundaries so the effect cannot smear onto a dry riverbank.
             double step=.25;
@@ -290,9 +290,11 @@ public final class ClientBlood {
                 var fluid=world.getFluidState(pos);
                 if(!fluid.is(net.minecraft.tags.FluidTags.WATER) || !world.getFluidState(pos.above()).isEmpty()
                         || !world.getBlockState(pos).getCollisionShape(world,pos).isEmpty())continue;
-                float a0=patch.density(x-origin.x,z-origin.z,time),a1=patch.density(x+step-origin.x,z-origin.z,time);
-                float a2=patch.density(x+step-origin.x,z+step-origin.z,time),a3=patch.density(x-origin.x,z+step-origin.z,time);
-                if(Math.max(Math.max(a0,a1),Math.max(a2,a3))<.003)continue;
+                float a0=patch.density(x-origin.x,z-origin.z,time,radius,opacity);
+                float a1=patch.density(x+step-origin.x,z-origin.z,time,radius,opacity);
+                float a2=patch.density(x+step-origin.x,z+step-origin.z,time,radius,opacity);
+                float a3=patch.density(x-origin.x,z+step-origin.z,time,radius,opacity);
+                if(Math.max(Math.max(a0,a1),Math.max(a2,a3)) < WaterBloodFade.CUTOFF)continue;
                 double y=pos.getY()+fluid.getHeight(world,pos)+.006;
                 Vec3 p0=new Vec3(x,y,z).subtract(camera),p1=p0.add(step,0,0),p2=p0.add(step,0,step),p3=p0.add(0,0,step);
                 int light=LevelRenderer.getLightColor(world,pos.above());

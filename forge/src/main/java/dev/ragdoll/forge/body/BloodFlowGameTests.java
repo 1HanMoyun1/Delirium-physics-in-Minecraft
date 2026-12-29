@@ -144,11 +144,12 @@ public final class BloodFlowGameTests {
         helper.assertTrue(host != null, "native wither skeleton unavailable");
         var corpse = RagdollForge.RAGDOLL.get().create(level);
         helper.assertTrue(corpse != null, "corpse unavailable");
+        // Each set writes the TOML file and wakes the asynchronous Forge config watcher.
         boolean oldSkeleton = BloodOptions.SKELETON_BLOOD.get();
         boolean oldRunoff = BloodOptions.CONTINUOUS_BLEEDING.get();
         try {
-            BloodOptions.SKELETON_BLOOD.set(false);
-            BloodOptions.CONTINUOUS_BLEEDING.set(true);
+            if (BloodOptions.SKELETON_BLOOD.get()) BloodOptions.SKELETON_BLOOD.set(false);
+            if (!BloodOptions.CONTINUOUS_BLEEDING.get()) BloodOptions.CONTINUOUS_BLEEDING.set(true);
             helper.assertTrue(ImpactMaterial.of(EntityType.SKELETON.create(level)) == ImpactMaterial.BONE
                     && ImpactMaterial.of(EntityType.STRAY.create(level)) == ImpactMaterial.STRAY_BONE
                     && ImpactMaterial.of(mob) == ImpactMaterial.WITHER_BONE, "wrong skeleton material");
@@ -167,18 +168,18 @@ public final class BloodFlowGameTests {
             helper.assertTrue(ImpactMaterial.of(corpse) == ImpactMaterial.WITHER_BONE
                     && BloodMarks.data(corpse).getList("Marks", Tag.TAG_COMPOUND).getCompound(0).getBoolean("Bone"),
                     "death lost the wither bone material or scar");
-            BloodOptions.SKELETON_BLOOD.set(true);
+            if (!BloodOptions.SKELETON_BLOOD.get()) BloodOptions.SKELETON_BLOOD.set(true);
             Bleeding.impact(mob, host.body, hit, 5, "arrow");
             helper.assertTrue(ImpactMaterial.of(mob) == ImpactMaterial.BLOOD && mob.getPersistentData().contains(Bleeding.KEY)
                     && !BloodMarks.data(mob).getList("Marks", Tag.TAG_COMPOUND).getCompound(1).getBoolean("Bone"),
                     "the opt-in did not restore standard bleeding for new hits");
-            BloodOptions.SKELETON_BLOOD.set(false);
+            if (BloodOptions.SKELETON_BLOOD.get()) BloodOptions.SKELETON_BLOOD.set(false);
             Bleeding.tick(mob, host.body);
             helper.assertTrue(!mob.getPersistentData().contains(Bleeding.KEY), "switching back kept a live bleeding timer");
             helper.succeed();
         } finally {
-            BloodOptions.SKELETON_BLOOD.set(oldSkeleton);
-            BloodOptions.CONTINUOUS_BLEEDING.set(oldRunoff);
+            if (BloodOptions.SKELETON_BLOOD.get() != oldSkeleton) BloodOptions.SKELETON_BLOOD.set(oldSkeleton);
+            if (BloodOptions.CONTINUOUS_BLEEDING.get() != oldRunoff) BloodOptions.CONTINUOUS_BLEEDING.set(oldRunoff);
             corpse.discard();
             mob.discard();
         }
@@ -198,7 +199,7 @@ public final class BloodFlowGameTests {
         var setting = dev.ragdoll.forge.BloodOptions.CONTINUOUS_BLEEDING;
         boolean previous = setting.get();
         try {
-            setting.set(true);
+            if (!previous) setting.set(true);
             var surface=BloodRunoff.start(Skeleton.BODY,new double[]{-2,2,-2});
             var hit=BloodRunoff.world(surface,body.renderState(),body.size(),0);
             for(int i=0;i<20;i++)
@@ -230,7 +231,7 @@ public final class BloodFlowGameTests {
                     "stopped wound changed its permanent stains");
             helper.succeed();
         } finally {
-            setting.set(previous);
+            if (setting.get() != previous) setting.set(previous);
             corpse.discard();
         }
     }

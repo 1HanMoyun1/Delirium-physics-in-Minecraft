@@ -39,8 +39,11 @@ public final class BodyContacts {
             for (int j = i + 1; j < snapshots.size(); j++) {
                 Snapshot b = snapshots.get(j);
                 if (b.bounds.minX > a.bounds.maxX) break;
+                // The step planner already guides the legs over this specific resting
+                // corpse. Feeding the keyed foot's speed back as an impact can launch the walker.
                 if (shouldCollide(a.sleeping, a.corpse, b.sleeping, b.corpse, ignoreLivingCorpseContacts)
-                        && a.bounds.intersects(b.bounds)) {
+                        && a.bounds.intersects(b.bounds)
+                        && !a.body.steppingOver(b.body) && !b.body.steppingOver(a.body)) {
                     resolvePair(a, b, cullSeparatedParts);
                 }
             }

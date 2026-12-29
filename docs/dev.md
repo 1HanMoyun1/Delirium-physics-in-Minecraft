@@ -2,28 +2,29 @@
 
 ## Setup
 
-- A **JDK 17+** (21 works). Copy `tools/local.example.ps1` to `tools/local.ps1` (not committed) and set `JAVA_HOME`,
-  `ACTIVERAGDOLL_CONFIG` (a config folder with `delirium_physics.dll` and your exported files, see
-  [install.md](install.md)) and, for `getup-export`, `ACTIVERAGDOLL_GTA`.
-- **Build:** `.\gradlew.bat build -x test` → `build\libs\active-ragdoll-<version>.jar`. Copy it to `<game>\mods`.
-- **Tests:** `.\tools\run-tests.ps1 [class] [method]`, for example `.\tools\run-tests.ps1 dev.ragdoll.nm.NmBodyTest stands`.
-  Gradle's own `test` task breaks under non-ASCII folder names, so the script compiles, writes the classpath (the
-  `printTestCp` task) and runs each `@Test` with a small runner in `tools/testrunner`. `NmBodyTest` drives the real
-  SDK with your exported files without starting Minecraft: run it before and after any physics change.
-- The game's log says `Delirium Physics 100 ready … Rig check: 0 problem(s)` and `Get-up: GTA IV clips …` on a good
-  start.
+Forge 1.20.1 is the main build. Fabric 0.3.1 is an older published build. Both source sets compile the same Minecraft-independent physics code.
 
-## Delirium's SDK
+1. Copy `tools/local.example.ps1` to the ignored `tools/local.ps1`. Set `JAVA_HOME` to a JDK (21 works), `ACTIVERAGDOLL_JDK17` to a full JDK 17 for ForgeGradle and `ACTIVERAGDOLL_CONFIG` to a dedicated test directory. An ASCII `ACTIVERAGDOLL_GRADLE_HOME` helps on Windows.
+2. Put only the matching [Delirium SDK](../native-patches/README.md) in the test config directory for a clean standalone run. No GTA IV data or path is needed. To check compatibility, start a second JVM with a separate directory containing your own [optional local profile](data-setup.md).
+3. In PowerShell, run the following from the project root.
 
-- Source: https://github.com/PVCPC/delirium-physics (GPL-3.0). The C API is `crates/delirium-sdk/include/delirium_physics.h`:
-  every function's comment there is the reference. The mod declares the ones it uses in `NmLib.java`.
-- The release's `delirium_physics.dll` is built from the `feat/numbers-file` branch of
-  https://github.com/SpringBridgee/delirium-physics with `cargo build -p delirium-sdk` (the dev profile, which is
-  `opt-level = 3` there). A release-profile build makes `standingWoundedZombieCanStepAfterAHeadHit` flaky in the full
-  suite.
-- `crates/delirium-room` (the Playroom) is the reference implementation: the get-up follows its `getup.rs`.
-- JNA paths go to the SDK as UTF-8 `byte[]` (`NmSystem.utf8`): JNA's encoding option doesn't reach them, and folder
-  names may be non-ASCII.
+```powershell
+. .\tools\local.ps1
+if ($env:ACTIVERAGDOLL_GRADLE_HOME) { $env:GRADLE_USER_HOME = $env:ACTIVERAGDOLL_GRADLE_HOME }
+$jdk = "-Porg.gradle.java.installations.paths=$env:ACTIVERAGDOLL_JDK17"
+.\tools\run-tests.ps1
+.\gradlew.bat -p forge assemble verifyPublicJar --console=plain $jdk
+```
+
+The core runner accepts a class and optional method, e.g. `dev.ragdoll.nm.NmBodyTest stands`. It uses a Java argument file to handle non-ASCII paths on Chinese Windows. The real SDK is exercised without a game client. Forge JUnit classes live in `forge/src/test`. Use `-p forge test` in an ASCII checkout, or `compileTestJava` and the same argument-file runner with the Forge test runtime classpath when the Gradle worker cannot resolve paths.
+
+The release JAR is under `forge/build/libs`. Check the startup log for `Delirium Physics 100 ready (standalone`, `Rig check: 0 problem(s)` and `Get-up: built-in keyframes`. For legacy Fabric source builds use `.\gradlew.bat build -x test`. Keep the two loaders in separate game directories.
+
+## Delirium SDK
+
+- [Delirium Physics](https://github.com/PVCPC/delirium-physics) provides the C API in `crates/delirium-sdk/include/delirium_physics.h`. See [the patched SDK build](../native-patches/README.md) for the native additions. `NmLib.java` declares the functions used by the physics core.
+- The 0.4.0 DLL uses the optimized dev profile. The open profile initializes through `nm_build_standalone`. A complete local export uses the original loader. The libraries store global state, so switching profiles requires a restart. Each profile has its own balance cache.
+- Pass native paths as UTF-8 byte arrays via `NmSystem.utf8`. JNA's default conversion can break non-ASCII paths.
 
 ### Get-up clips
 
@@ -36,7 +37,7 @@ next to this one (`../delirium-physics`). Run `.\tools\getup-export\build-and-ru
 | File | What it does |
 |---|---|
 | `nm/NmLib.java` | the JNA interface; declare a new SDK function here, signature as in the header |
-| `nm/NmSystem.java` | process-wide setup: unlock (game or numbers file), init, task params, tune, build, bone mapping, get-up clips |
+| `nm/NmSystem.java` | process-wide setup, profile selection, fitting, tuning, bone mapping and optional get-up clips |
 | `nm/McRig.java` | the Minecraft biped as a rig: 18 Mixamo-named bones, parents, bind pose, FK, render boxes |
 | `nm/NmBody.java` | one NM agent in its own small NM world: take-over, tick, terrain, hits, death, get-up, movers |
 | `nm/GetUpClips.java` | GTA IV's get-up clips retargeted to the Minecraft rig |
@@ -51,7 +52,7 @@ next to this one (`../delirium-physics`). Run `.\tools\getup-export\build-and-ru
 
 - **Axes:** NM is Z up. Minecraft → NM position `(x, -z, y)`; rotations `q_nm = r q r⁻¹` with `r` 90° about X. The
   bind pose faces -Y (Minecraft yaw 0, facing +Z), its left side at +X.
-- **Size:** the body runs at scale ≈ 0.8012. `nm_build_part_frame` is in NM's own metres (times the scale);
+- **Size:** the adult fit is about 0.7859 standalone or 0.8012 with the local character. Use the fitted scale. `nm_build_part_frame` is in NM's own metres (times the scale);
   `nm_rig_pose`'s hips aren't scaled.
 - **Impulses:** the SDK divides host impulses by s^3.5, so multiply by s^3.5 first (`NmBody.imp`). Then the numbers
   are on a GTA man's scale: 60 is a firm shove, 200 knocks most over.
@@ -66,11 +67,11 @@ next to this one (`../delirium-physics`). Run `.\tools\getup-export\build-and-ru
 ## Data rules
 
 Nothing exported from GTA IV goes into the jar, the repository or a release: `.gitignore` keeps out `*.kv`, `*.xrt`,
-the `nm` files, the SDK library and `activeragdoll.properties`. Each player exports their own.
+the `nm` files, the SDK library and `activeragdoll.properties`. Only the three pinned [community replacements](../native-patches/standalone/README.md) enter the standalone loader. Build the distribution DLL from clean sources. Never publish a private build, local configuration, cache or export.
 
 ## Forge build (`forge/`)
 
-A second Gradle build for Forge 1.20.1 (47.2.x). The physics core (`nm/`, `physics/`, `pose/`, `entity/PoseSource`)
+The Forge build targets 1.20.1 (47.2.18). The physics core (`nm/`, `physics/`, `pose/`, `entity/PoseSource`)
 is the Fabric build's own source, compiled into both: keep it free of Minecraft types (`pose/V3`, `pose/Bounds`
 stand in for `Vec3d` / `Box`). Everything Minecraft-facing for Forge is in `forge/src/main/java/dev/ragdoll/forge`,
 in Mojang's names.
@@ -79,8 +80,8 @@ in Mojang's names.
   `ACTIVERAGDOLL_JDK17` (a full JDK 17: ForgeGradle recompiles Minecraft with it) and, with a non-ASCII user folder,
   `ACTIVERAGDOLL_GRADLE_HOME` (an ASCII path, e.g. a junction to `.gradle`): Java 17's launcher reads the worker
   classpath in the system code page.
-- **Game tests:** `gradlew -p forge runGameTestServer -x downloadAssets` with your config folder copied to
-  `forge/run-test/config/activeragdoll`.
+- **GameTests** run in a dedicated throwaway game directory. Put the DLL in `forge/run-test/config/activeragdoll` and use `.\gradlew.bat -p forge runGameTestServer --console=plain -PgameTestNamespaces=activeragdoll $jdk`. Override the directory with `-PgameTestDirectory=<absolute-path>`. For a fresh test directory Gradle copies [the flat world settings](../forge/gametest-server.properties) before startup. The roof keeps undead out of direct sunlight. Existing worlds and server settings are left alone. Pick a fresh test directory when upgrading from random underground test worlds. Never point it at a play instance.
+- Test `activeragdoll_swimming,activeragdoll_cleanup,activeragdoll_equipment` and `activeragdoll_animation,activeragdoll_ascent,activeragdoll_bloodflow,activeragdoll_leads,activeragdoll_recovery` as additional comma-separated namespace groups. The gun cases need a compatible TACZ JAR in `forge/libs`. For soldier coverage, load a development-mapped Hundred Years War build. Some optional compatibility cases skip without it and the ascent suite requires it.
 - **TACZ** (Timeless and Classics Zero, optional, reached by reflection in `compat/Tacz`): a bullet's damage goes
   through the usual damage hook, then `body/GunHits` gathers the tick's bullets per body and applies GTA IV's weapon
   reaction before the bodies step: the gun type picks the taskparams set, push and bullet force
@@ -90,8 +91,7 @@ in Mojang's names.
   `BodyManager.catchBullets`. The killing shot lands on the corpse.
 - **Your private build:** `.\tools\build-forge.ps1 -Private` puts your `ACTIVERAGDOLL_CONFIG` folder into the jar as
   `private-config/` (`-PprivateConfig=<folder>`, see `nm/BundledConfig`), named `*-private.jar` and copied to
-  `ACTIVERAGDOLL_PRIVATE_OUT`. On start it writes missing config files back, so it runs with no GTA IV install. It
-  holds data from your own GTA IV: keep it on your computer, never share or publish it.
+  `ACTIVERAGDOLL_PRIVATE_OUT`. It restores missing files at startup and can contain local game data. Keep it on your computer. The public standalone ZIP works without this extra step.
 - **Hit what you see (TACZ).** A ragdolled host's vanilla hitbox stays upright at the hips. The gun hurt event
   checks ordinary rounds against the drawn body. `catchBullets` also checks each round's previous and upcoming
   segments for hits outside the vanilla box. Explosive ammunition checks the drawn body during TACZ's own swept

@@ -21,6 +21,7 @@ import net.minecraft.world.item.ShieldItem;
 import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.TieredItem;
 import net.minecraft.world.item.TridentItem;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.Vec3;
 import org.joml.AxisAngle4f;
@@ -32,6 +33,9 @@ public final class CorpseEquipment {
     private CorpseEquipment() {}
     private static final String PENDING_HANDS = "RagdollPendingHandRelease";
     private static final String RELEASE_TICKS = "RagdollHandReleaseTicks";
+    // Only populated during synchronous item insertion on the server thread. A Forge listener
+    // may kill the owner before addFreshEntity reports whether it accepted the item.
+    private static final java.util.Map<Mob, RagdollEntity> RELEASING = new java.util.IdentityHashMap<>();
     static final int RELEASE_DELAY = 3;
     private static final EquipmentSlot[] ORDER = {EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND,
             EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
@@ -94,6 +98,14 @@ public final class CorpseEquipment {
         return corpse.getPersistentData().getInt(PENDING_HANDS) != 0;
     }
 
+    static void handoffDuringRelease(Mob owner, RagdollEntity corpse) {
+        RELEASING.replace(owner, corpse);
+    }
+
+    static boolean releasing(Mob owner) {
+        return RELEASING.containsKey(owner);
+    }
+
     public static void tickHandRelease(RagdollEntity corpse, double[] before, double[] after) {
         var data = corpse.getPersistentData();
         int hands = data.getInt(PENDING_HANDS);
@@ -130,6 +142,7 @@ public final class CorpseEquipment {
     }
 
     static void releaseMobHand(Mob mob, NmBody body, InteractionHand hand, boolean left) {
+        if (releasing(mob)) return;
         EquipmentSlot slot = hand == InteractionHand.MAIN_HAND ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND;
         ItemStack visible = mob.getItemInHand(hand);
         ItemStack held = visible.isEmpty() ? HundredYearsWar.stowedEquipment(mob, slot) : visible;
@@ -147,6 +160,7 @@ public final class CorpseEquipment {
         mob.setItemInHand(hand, ItemStack.EMPTY);
         int part = left ? Skeleton.L_LARM : Skeleton.R_LARM;
         boolean transferred = false;
+        RELEASING.put(mob, null);
         try {
             double[] pose = body.renderState();
             Vec3 at = grip(pose, part, left, body.size().part(part));
@@ -154,7 +168,11 @@ public final class CorpseEquipment {
             transferred = dropPhysical(mob, loot, at, releaseVelocity(HostEnvironment.vector(body.motionMc()).scale(.05)),
                     left, (float) body.size().part(part), orientation, new Vector3f());
         } finally {
-            if (!transferred) {
+            RagdollEntity corpse = RELEASING.remove(mob);
+            if (!transferred && corpse != null) {
+                // The dead owner has already handed over its other slots and will soon be removed.
+                if (!EnchantmentHelper.hasVanishingCurse(held)) corpse.setBloodEquipment(slot, loot.copy());
+            } else if (!transferred) {
                 if (intrinsic) {
                     HundredYearsWar.setStowedEquipment(mob, slot, stowed);
                     mob.getPersistentData().putBoolean("RagdollDroppedDefaultWeapon", droppedDefault);

@@ -1,6 +1,9 @@
 package dev.ragdoll.forge.body;
 
 import dev.ragdoll.forge.RagdollForge;
+import dev.ragdoll.forge.CorpseEquipmentOptions;
+import dev.ragdoll.forge.compat.HundredYearsWar;
+import dev.ragdoll.physics.Skeleton;
 import dev.ragdoll.forge.entity.RagdollEntity;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
@@ -11,6 +14,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -221,7 +225,7 @@ public final class CorpseEquipmentGameTests {
         try {
             dev.ragdoll.forge.CorpseEquipmentOptions.EXPIRED_EQUIPMENT.set(dev.ragdoll.forge.CorpseEquipmentOptions.ExpiredEquipment.CLEAR);
             var area=corpse.getBoundingBox().inflate(4);
-            h.assertTrue(corpse.dropRemainingEquipment(),"cleanup failed");
+            h.assertTrue(corpse.expireEquipment(),"cleanup failed");
             for(var slot:SLOTS)h.assertTrue(corpse.equipment(slot).isEmpty(),"cleanup retained equipment");
             h.assertTrue(h.getLevel().getEntitiesOfClass(ItemEntity.class,area,item -> item.getItem().hasCustomHoverName()).isEmpty(),
                     "clear policy spawned equipment");
@@ -230,6 +234,141 @@ public final class CorpseEquipmentGameTests {
             dev.ragdoll.forge.CorpseEquipmentOptions.EXPIRED_EQUIPMENT.set(prior);
             corpse.discard();
         }
+    }
+
+    @GameTest(template = "empty5x5", timeoutTicks = 40, batch = "manual_equipment_cleanup")
+    public static void manualClearDropsUnexpiredEquipment(GameTestHelper h) {
+        var old = CorpseEquipmentOptions.EXPIRED_EQUIPMENT.get();
+        var level = h.getLevel();
+        var mob = h.spawnWithNoFreeWill(EntityType.PILLAGER, new BlockPos(2, 1, 2));
+        ItemStack helmet = new ItemStack(Items.DIAMOND_HELMET);
+        helmet.setHoverName(Component.literal("manual-clear-" + mob.getId()));
+        mob.setItemSlot(EquipmentSlot.HEAD, helmet);
+        try {
+            CorpseEquipmentOptions.EXPIRED_EQUIPMENT.set(CorpseEquipmentOptions.ExpiredEquipment.CLEAR);
+            mob.kill();
+            var corpse = corpseOf(h, mob);
+            var server = level.getServer();
+            int removed = server.getCommands().performPrefixedCommand(
+                    server.createCommandSourceStack().withLevel(level).withPermission(4), "ragdoll clear");
+            h.assertTrue(removed > 0 && corpse.isRemoved(), "manual cleanup left the corpse");
+            var drops = level.getEntitiesOfClass(ItemEntity.class, mob.getBoundingBox().inflate(5),
+                    item -> ItemStack.matches(item.getItem(), helmet));
+            h.assertTrue(drops.size() == 1, "manual cleanup must preserve the helmet exactly once");
+            drops.forEach(ItemEntity::discard);
+            h.succeed();
+        } finally {
+            CorpseEquipmentOptions.EXPIRED_EQUIPMENT.set(old);
+        }
+    }
+
+    private static RagdollEntity corpseOf(GameTestHelper h, Mob owner) {
+        var bodies = h.getLevel().getEntities(RagdollForge.RAGDOLL.get(), corpse ->
+                corpse.getPersistentData().hasUUID("RagdollSource")
+                        && owner.getUUID().equals(corpse.getPersistentData().getUUID("RagdollSource")));
+        h.assertTrue(bodies.size() == 1, "expected exactly one corpse");
+        return bodies.get(0);
+    }
+
+    private static Mob shieldBearer(GameTestHelper h) throws ReflectiveOperationException {
+        var type = net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES.getValue(
+                new net.minecraft.resources.ResourceLocation("hundred_years_war", "shieldman"));
+        h.assertTrue(type != null, "Hundred Years War is missing shieldman");
+        Mob mob = (Mob) h.spawn(type, new BlockPos(2, 1, 2));
+        mob.removeFreeWill();
+        mob.setLeftHanded(false);
+        mob.getClass().getMethod("setEquipment", int.class).invoke(mob, 0);
+        h.assertTrue(mob.getMainHandItem().is(Items.STONE_SWORD) && mob.getOffhandItem().is(Items.SHIELD),
+                "shieldman must start with sword and shield");
+        return mob;
+    }
+
+    @GameTest(template = "empty5x5", timeoutTicks = 50, batch = "hyw_switch_arm")
+    public static void changingMainArmTransfersOneShield(GameTestHelper h) throws ReflectiveOperationException {
+        if (!net.minecraftforge.fml.ModList.get().isLoaded("hundred_years_war")) { h.succeed(); return; }
+        Mob mob = shieldBearer(h);
+        var body = BodyManager.ensure(mob, h.getLevel()).body;
+        LimbInjuries.hit(mob, Skeleton.R_UARM, mob.getMaxHealth());
+        for (int i = 0; i < 2; i++) {
+            LimbInjuries.update(mob, body);
+            h.assertTrue(mob.isLeftHanded() && mob.getMainHandItem().is(Items.SHIELD)
+                    && mob.getOffhandItem().isEmpty(), "visible shield did not move to the remaining arm");
+            h.assertTrue(HundredYearsWar.stowedEquipment(mob, EquipmentSlot.OFFHAND).isEmpty()
+                    && HundredYearsWar.stowedEquipment(mob, EquipmentSlot.MAINHAND).is(Items.SHIELD),
+                    "intrinsic loadout did not follow the visible shield");
+        }
+        h.runAfterDelay(4, () -> {
+            mob.kill();
+            var corpse = corpseOf(h, mob);
+            h.assertTrue(corpse.equipment(EquipmentSlot.MAINHAND).is(Items.SHIELD)
+                    && corpse.equipment(EquipmentSlot.OFFHAND).isEmpty(), "incorrect shield transfer on death");
+            var player = aim(h, corpse);
+            for (int i = 0; i < 8; i++) corpse.interactAt(player, Vec3.ZERO, InteractionHand.MAIN_HAND);
+            h.assertTrue(player.getInventory().countItem(Items.SHIELD) == 1
+                    && h.getLevel().getEntitiesOfClass(ItemEntity.class, corpse.getBoundingBox().inflate(5),
+                    item -> item.getItem().is(Items.SHIELD)).isEmpty(), "lost or duplicated a shield after looting");
+            corpse.discard();
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty5x5", timeoutTicks = 50, batch = "cancelled_release_death")
+    public static void rejectedReleaseGoesToTheNewCorpse(GameTestHelper h) throws ReflectiveOperationException {
+        releaseDuringDeath(h, true, false);
+    }
+
+    @GameTest(template = "empty5x5", timeoutTicks = 50, batch = "accepted_release_death")
+    public static void successfulReleaseDoesNotAlsoGoToTheCorpse(GameTestHelper h) throws ReflectiveOperationException {
+        releaseDuringDeath(h, false, false);
+    }
+
+    @GameTest(template = "empty5x5", timeoutTicks = 50, batch = "vanishing_release_death")
+    public static void rejectedCursedReleaseVanishesOnDeath(GameTestHelper h) throws ReflectiveOperationException {
+        releaseDuringDeath(h, true, true);
+    }
+
+    private static void releaseDuringDeath(GameTestHelper h, boolean reject, boolean vanishing)
+            throws ReflectiveOperationException {
+        var level = h.getLevel();
+        Mob mob;
+        if (!vanishing && net.minecraftforge.fml.ModList.get().isLoaded("hundred_years_war")) {
+            mob = shieldBearer(h);
+        } else {
+            mob = h.spawnWithNoFreeWill(EntityType.PILLAGER, new BlockPos(2, 1, 2));
+            mob.setLeftHanded(false);
+            var sword = new ItemStack(Items.STONE_SWORD);
+            if (vanishing) sword.enchant(Enchantments.VANISHING_CURSE, 1);
+            mob.setItemSlot(EquipmentSlot.MAINHAND, sword);
+        }
+        var body = BodyManager.ensure(mob, level).body;
+        var area = mob.getBoundingBox().inflate(6);
+        boolean[] entered = {false};
+        java.util.function.Consumer<EntityJoinLevelEvent> listener = event -> {
+            if (!entered[0] && event.getLevel() == level && event.getEntity() instanceof ItemEntity item
+                    && area.contains(item.position()) && item.getItem().is(Items.STONE_SWORD)) {
+                entered[0] = true;
+                if (reject) event.setCanceled(true);
+                mob.kill();
+            }
+        };
+        MinecraftForge.EVENT_BUS.addListener(listener);
+        try {
+            LimbInjuries.hit(mob, Skeleton.R_UARM, mob.getMaxHealth());
+            LimbInjuries.update(mob, body);
+        } finally {
+            MinecraftForge.EVENT_BUS.unregister(listener);
+        }
+        h.assertTrue(entered[0] && !mob.isAlive(), "death callback was not reached");
+        var corpse = corpseOf(h, mob);
+        h.runAfterDelay(25, () -> {
+            var drops = level.getEntitiesOfClass(ItemEntity.class, area, item -> item.getItem().is(Items.STONE_SWORD));
+            int held = corpse.equipment(EquipmentSlot.MAINHAND).is(Items.STONE_SWORD) ? 1 : 0;
+            h.assertTrue(held == (reject && !vanishing ? 1 : 0) && drops.size() == (reject ? 0 : 1),
+                    "wrong number of swords on corpse and ground after host removal");
+            drops.forEach(ItemEntity::discard);
+            corpse.discard();
+            h.succeed();
+        });
     }
 
     @GameTest(template="empty5x5",timeoutTicks=40)

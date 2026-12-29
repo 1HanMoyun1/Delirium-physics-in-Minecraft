@@ -1,5 +1,6 @@
 {
-  "activeragdoll.export.instructions": "【Active Ragdoll】布娃娃物理尚未启用。用资源管理器打开直接包含 GTAIV.exe 的文件夹，从地址栏复制路径。点击 %s，把路径粘贴到命令后，再按回车。",
+  "activeragdoll.export.instructions": "【Active Ragdoll】独立模式无需 GTA IV。如需改用自己的游戏数据，请点击 %s，粘贴直接包含 GTAIV.exe 的文件夹完整路径，再按回车。",
+  "activeragdoll.export.unavailable": "【Active Ragdoll】物理启动失败。请检查 logs/latest.log 和发布包中的配套 SDK。独立模式无需 GTA IV。",
   "activeragdoll.export.click": "将导出命令填入聊天输入框",
   "activeragdoll.export.platform": "【Active Ragdoll】游戏内导出 GTA IV 文件需要 64 位 Windows。",
   "activeragdoll.export.missing": "【Active Ragdoll】布娃娃物理需要本机的 Delirium SDK。请将 delirium_physics.dll 放入此游戏实例的 config/activeragdoll 文件夹，已有配置可以继续使用。",
@@ -9,7 +10,7 @@
   "activeragdoll.export.directory": "【Active Ragdoll】这个目录里没有找到 GTAIV.exe。请粘贴直接包含 GTAIV.exe 的文件夹的完整路径。",
   "activeragdoll.export.started": "【Active Ragdoll】正在本机导出 GTA IV 文件……",
   "activeragdoll.export.success": "【Active Ragdoll】GTA IV 文件已导出，布娃娃物理已启用。",
-  "activeragdoll.export.restart": "【Active Ragdoll】GTA IV 文件已导出并保存，但物理启动失败。请重启一次 Minecraft。如果重启后仍无效，请查看 logs/latest.log。",
+  "activeragdoll.export.restart": "【Active Ragdoll】已保存本机 GTA IV 数据，重启 Minecraft 后生效。如需切回独立模式，在 activeragdoll.properties 中设置 profile=standalone。",
   "activeragdoll.export.failed": "【Active Ragdoll】GTA IV 文件导出失败：%s",
   "activeragdoll.options.simulation_distance": "布娃娃物理距离",
   "activeragdoll.options.simulation_blocks": "%s 格",

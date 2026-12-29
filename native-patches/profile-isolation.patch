@@ -1,0 +1,42 @@
+--- a/crates/delirium-sdk/src/lib.rs
++++ b/crates/delirium-sdk/src/lib.rs
+@@ -129,3 +129,6 @@
+ unsafe fn init_asset(nm: usize, xrt: *const u8, len: i32) -> i32 {
++    if delirium_data::kv::standalone::active() {
++        return fail(NM_E_STATE, "restart to change physics profile");
++    }
+     if xrt.is_null() || len <= 0 {
+         return fail(NM_E_ARG, "nm_init_memory: no data");
+@@ -164,4 +167,7 @@
+ #[unsafe(no_mangle)]
+ pub unsafe extern "C" fn nm_unlock(exe_path: *const c_char) -> i32 {
++    if delirium_data::kv::standalone::active() {
++        return fail(NM_E_STATE, "restart to change physics profile");
++    }
+     let Some(p) = (unsafe { text(exe_path) }) else { return fail(NM_E_ARG, "nm_unlock: no path") };
+     let path = std::path::Path::new(p);
+@@ -188,4 +194,7 @@
+ #[unsafe(no_mangle)]
+ pub unsafe extern "C" fn nm_export_numbers(out_path: *const c_char) -> i32 {
++    if delirium_data::kv::standalone::active() {
++        return fail(NM_E_STATE, "restart to change physics profile");
++    }
+     let Some(p) = (unsafe { text(out_path) }) else { return fail(NM_E_ARG, "nm_export_numbers: no path") };
+     let Some(b) = delirium_data::kv::save() else {
+@@ -200,4 +209,7 @@
+ #[unsafe(no_mangle)]
+ pub unsafe extern "C" fn nm_load_task_params(path: *const c_char) -> i32 {
++    if delirium_data::kv::standalone::active() {
++        return fail(NM_E_STATE, "restart to change physics profile");
++    }
+     let Some(p) = (unsafe { text(path) }) else { return fail(NM_E_ARG, "nm_load_task_params: no path") };
+     if !delirium_data::kv::open() {
+@@ -543,4 +555,8 @@
+ #[unsafe(no_mangle)]
+ pub unsafe extern "C" fn nm_build_load(path: *const c_char) -> *mut NmBuild {
++    if delirium_data::kv::standalone::active() {
++        fail(NM_E_STATE, "restart to change physics profile");
++        return std::ptr::null_mut();
++    }
+     let Some(p) = (unsafe { text(path) }) else {
+         fail(NM_E_ARG, "nm_build_load: no path");
