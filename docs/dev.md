@@ -2,28 +2,40 @@
 
 ## Setup
 
-Forge 1.20.1 is the main build. Fabric 0.3.1 is an older published build. Both source sets compile the same Minecraft-independent physics code.
+Forge 0.4.1 targets Minecraft 1.20.1. Its public JAR includes the Windows x64 physics engine. Fabric 0.3.1 is an older published build. Both source sets compile the same Minecraft-independent physics code.
 
-1. Copy `tools/local.example.ps1` to the ignored `tools/local.ps1`. Set `JAVA_HOME` to a JDK (21 works), `ACTIVERAGDOLL_JDK17` to a full JDK 17 for ForgeGradle and `ACTIVERAGDOLL_CONFIG` to a dedicated test directory. An ASCII `ACTIVERAGDOLL_GRADLE_HOME` helps on Windows.
-2. Put only the matching [Delirium SDK](../native-patches/README.md) in the test config directory for a clean standalone run. No GTA IV data or path is needed. To check compatibility, start a second JVM with a separate directory containing your own [optional local profile](data-setup.md).
-3. In PowerShell, run the following from the project root.
+Copy `tools/local.example.ps1` to the ignored `tools/local.ps1`. Set `JAVA_HOME` to a JDK (21 works) and `ACTIVERAGDOLL_JDK17` to a full JDK 17 for ForgeGradle. An ASCII `ACTIVERAGDOLL_GRADLE_HOME` helps on Windows. Run the public build from the project root in PowerShell.
 
 ```powershell
 . .\tools\local.ps1
 if ($env:ACTIVERAGDOLL_GRADLE_HOME) { $env:GRADLE_USER_HOME = $env:ACTIVERAGDOLL_GRADLE_HOME }
 $jdk = "-Porg.gradle.java.installations.paths=$env:ACTIVERAGDOLL_JDK17"
-.\tools\run-tests.ps1
 .\gradlew.bat -p forge assemble verifyPublicJar --console=plain $jdk
 ```
 
-The core runner accepts a class and optional method, e.g. `dev.ragdoll.nm.NmBodyTest stands`. It uses a Java argument file to handle non-ASCII paths on Chinese Windows. The real SDK is exercised without a game client. Forge JUnit classes live in `forge/src/test`. Use `-p forge test` in an ASCII checkout, or `compileTestJava` and the same argument-file runner with the Forge test runtime classpath when the Gradle worker cannot resolve paths.
+[Gradle](../forge/standalone-sdk.gradle) downloads and caches the [0.4.0 Windows x64 ZIP](https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/releases/download/v0.4.0/active-ragdoll-forge-0.4.0-windows-x64.zip) as a build dependency. To reuse an existing copy, provide its absolute path to the same task. Both paths check the pinned SHA-256 values of the original ZIP and its DLL. The SDK source archive is for rebuilding the native code.
 
-The release JAR is under `forge/build/libs`. Check the startup log for `Delirium Physics 100 ready (standalone`, `Rig check: 0 problem(s)` and `Get-up: built-in keyframes`. For legacy Fabric source builds use `.\gradlew.bat build -x test`. Keep the two loaders in separate game directories.
+```powershell
+$sdkZip = 'C:\downloads\active-ragdoll-forge-0.4.0-windows-x64.zip'
+.\gradlew.bat -p forge assemble verifyPublicJar --console=plain $jdk "-PstandaloneSdkZip=$sdkZip"
+```
+
+The output is `forge/build/libs/active-ragdoll-forge-0.4.1.jar`. The `verifyPublicJar` task checks the reobfuscated JAR for the pinned library and required notices and rejects private files, additional native libraries and GameTest fixtures. The public build runs this check as part of both `assemble` and `check`.
+
+The PowerShell shortcut is `./tools/build-forge.ps1 -AssembleOnly`. Pass `-StandaloneSdkZip $sdkZip` to use the local ZIP. Omit `-AssembleOnly` to run the full Gradle build including tests.
+
+### Tests
+
+- **Forge JUnit** tests live in `forge/src/test`. Public builds also include `forge/src/bundledTest` for SDK extraction and cache checks. Use `-p forge test` in an ASCII checkout, or `compileTestJava` and the argument-file runner with the Forge test runtime classpath when the Gradle worker cannot resolve non-ASCII paths.
+- **Core tests** use the Fabric source set and its external SDK loader. Set `ACTIVERAGDOLL_CONFIG` in `tools/local.ps1` to a dedicated test directory containing only the [matching SDK](../native-patches/README.md) as `delirium_physics.dll` for a clean standalone run. Run `.\tools\run-tests.ps1` or select a class and method with `.\tools\run-tests.ps1 dev.ragdoll.nm.NmBodyTest stands`. The runner uses a Java argument file to handle non-ASCII paths on Chinese Windows. To test the [optional local profile](data-setup.md), use a separate directory and start a second JVM.
+- **Forge GameTests** use the bundled SDK by default. See the [Forge build](#forge-build-forge) section below. On a fresh run, check for `Delirium Physics 100 ready (standalone`, `Rig check: 0 problem(s)` and `Get-up: built-in keyframes`.
 
 ## Delirium SDK
 
 - [Delirium Physics](https://github.com/PVCPC/delirium-physics) provides the C API in `crates/delirium-sdk/include/delirium_physics.h`. See [the patched SDK build](../native-patches/README.md) for the native additions. `NmLib.java` declares the functions used by the physics core.
-- The 0.4.0 DLL uses the optimized dev profile. The open profile initializes through `nm_build_standalone`. A complete local export uses the original loader. The libraries store global state, so switching profiles requires a restart. Each profile has its own balance cache.
+- Forge 0.4.1 reuses the 0.4.0 DLL built with the optimized dev profile. The [public loader](../forge/src/bundled/java/dev/ragdoll/nm/SdkLibrary.java) extracts it offline to `config/activeragdoll/natives/<SHA-256>/delirium_physics.dll`. It verifies the cache before loading, repairs a missing or damaged copy from the JAR and ignores `library=`. The optional exporter uses the same verified SDK in a separate library instance.
+- The open profile initializes through `nm_build_standalone`. A complete local export uses the original loader. The SDK stores global state, so switching profiles requires a restart. Each profile has its own balance cache.
+- Fabric source builds (`.\gradlew.bat build -x test`) and private Forge builds compile the [external SDK loader](../src/local/java/dev/ragdoll/nm/SdkLibrary.java). It resolves `library=` relative to the configuration directory and defaults to `delirium_physics.dll`. The published Fabric 0.3.1 release still needs its matching SDK and local export. Keep the two loaders in separate game directories.
 - Pass native paths as UTF-8 byte arrays via `NmSystem.utf8`. JNA's default conversion can break non-ASCII paths.
 
 ### Get-up clips
@@ -66,8 +78,7 @@ next to this one (`../delirium-physics`). Run `.\tools\getup-export\build-and-ru
 
 ## Data rules
 
-Nothing exported from GTA IV goes into the jar, the repository or a release: `.gitignore` keeps out `*.kv`, `*.xrt`,
-the `nm` files, the SDK library and `activeragdoll.properties`. Only the three pinned [community replacements](../native-patches/standalone/README.md) enter the standalone loader. Build the distribution DLL from clean sources. Never publish a private build, local configuration, cache or export.
+Keep all player exports, local DLLs, properties, caches and private builds out of the repository and public releases. The public Forge build takes its sole DLL and SDK notices from the verified release archive. The DLL includes three pinned [community replacements](../native-patches/standalone/README.md). See the [SDK source and licences](../THIRD_PARTY.md) for redistribution details.
 
 ## Forge build (`forge/`)
 
@@ -80,7 +91,7 @@ in Mojang's names.
   `ACTIVERAGDOLL_JDK17` (a full JDK 17: ForgeGradle recompiles Minecraft with it) and, with a non-ASCII user folder,
   `ACTIVERAGDOLL_GRADLE_HOME` (an ASCII path, e.g. a junction to `.gradle`): Java 17's launcher reads the worker
   classpath in the system code page.
-- **GameTests** run in a dedicated throwaway game directory. Put the DLL in `forge/run-test/config/activeragdoll` and use `.\gradlew.bat -p forge runGameTestServer --console=plain -PgameTestNamespaces=activeragdoll $jdk`. Override the directory with `-PgameTestDirectory=<absolute-path>`. For a fresh test directory Gradle copies [the flat world settings](../forge/gametest-server.properties) before startup. The roof keeps undead out of direct sunlight. Existing worlds and server settings are left alone. Pick a fresh test directory when upgrading from random underground test worlds. Never point it at a play instance.
+- **GameTests** run in a dedicated throwaway game directory, `forge/run-test` by default. Use `.\gradlew.bat -p forge runGameTestServer --console=plain -PgameTestNamespaces=activeragdoll $jdk`. The same `-PstandaloneSdkZip` option works here. Override the directory with `-PgameTestDirectory=<absolute-path>`. For a fresh test directory Gradle copies [the flat world settings](../forge/gametest-server.properties) before startup. The roof keeps undead out of direct sunlight. Existing worlds and server settings are left alone. Pick a fresh test directory when upgrading from random underground test worlds. Never point it at a play instance.
 - Test `activeragdoll_swimming,activeragdoll_cleanup,activeragdoll_equipment` and `activeragdoll_animation,activeragdoll_ascent,activeragdoll_bloodflow,activeragdoll_leads,activeragdoll_recovery` as additional comma-separated namespace groups. The gun cases need a compatible TACZ JAR in `forge/libs`. For soldier coverage, load a development-mapped Hundred Years War build. Some optional compatibility cases skip without it and the ascent suite requires it.
 - **TACZ** (Timeless and Classics Zero, optional, reached by reflection in `compat/Tacz`): a bullet's damage goes
   through the usual damage hook, then `body/GunHits` gathers the tick's bullets per body and applies GTA IV's weapon
@@ -89,9 +100,7 @@ in Mojang's names.
   40-90: at GTA's 400 the pellets throw this body tens of metres). TACZ's headshot verdict aims the reaction at the
   physical head. Bullets crossing a lying body (or a corpse) that miss the upright vanilla hitbox are caught by
   `BodyManager.catchBullets`. The killing shot lands on the corpse.
-- **Your private build:** `.\tools\build-forge.ps1 -Private` puts your `ACTIVERAGDOLL_CONFIG` folder into the jar as
-  `private-config/` (`-PprivateConfig=<folder>`, see `nm/BundledConfig`), named `*-private.jar` and copied to
-  `ACTIVERAGDOLL_PRIVATE_OUT`. It restores missing files at startup and can contain local game data. Keep it on your computer. The public standalone ZIP works without this extra step.
+- **Private builds** use `.\tools\build-forge.ps1 -Private` or `-PprivateConfig=<folder>`. The directory must contain `activeragdoll.properties`. The script uses `ACTIVERAGDOLL_CONFIG` and optionally copies the result to `ACTIVERAGDOLL_PRIVATE_OUT`. Gradle packages the local files under `private-config/` in `*-private.jar`. At startup `BundledConfig` restores missing files before the external loader resolves the SDK. Keep this build on your own computer.
 - **Hit what you see (TACZ).** A ragdolled host's vanilla hitbox stays upright at the hips. The gun hurt event
   checks ordinary rounds against the drawn body. `catchBullets` also checks each round's previous and upcoming
   segments for hits outside the vanilla box. Explosive ammunition checks the drawn body during TACZ's own swept

@@ -1,5 +1,29 @@
 # Changelog / 更新记录
 
+## Forge v0.4.1
+
+**Minecraft Java 1.20.1 · Forge 47.2+ · 64-bit Java 17 · Windows x64 · x86-64-v3 CPU (AVX2 and FMA)**
+
+[**Download Active Ragdoll 0.4.1**](https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/releases/download/v0.4.1/active-ragdoll-forge-0.4.1.jar) · [Installation guide](https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/blob/v0.4.1/docs/install.md)
+
+**One JAR now includes the physics engine.** Close Minecraft or stop the server, remove the old Active Ragdoll JAR and put `active-ragdoll-forge-0.4.1.jar` in `mods/`. Start Forge. For multiplayer, install the same version on the server and every client.
+
+- The JAR includes the Windows x64 SDK from 0.4.0. At startup the mod unpacks it offline, verifies its SHA-256 and restores a missing or corrupted copy from the JAR.
+- Keep your existing settings and local exports. The bundled engine ignores the old `library=` override and leaves manually installed DLLs untouched. Fresh installs use standalone physics.
+- The release JAR excludes development GameTest classes and structures. Fabric 0.3.1 is unchanged.
+
+### 中文更新说明
+
+[**下载 Active Ragdoll 0.4.1**](https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/releases/download/v0.4.1/active-ragdoll-forge-0.4.1.jar) · [安装与升级](https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/blob/v0.4.1/docs/install.md#中文安装说明)
+
+**物理引擎已内置，只需安装一个 JAR。** 退出游戏或关闭服务端，移走旧版 Active Ragdoll JAR，把 `active-ragdoll-forge-0.4.1.jar` 放进 `mods/` 后启动 Forge。联机时服务端和所有客户端都装同一版本。
+
+- 沿用 0.4.0 的 Windows x64 物理引擎。启动时离线解压并校验 SHA-256，缓存文件丢失或损坏时会从 JAR 恢复。
+- 升级可保留已有配置和本机导出。模组会忽略旧的 `library=` 设置，保留手动安装的 DLL。新装默认使用独立模式。
+- 发布包移除了开发用的 GameTest 测试类和结构文件。Fabric 0.3.1 保持不变。
+
+[SDK source / 配套 SDK 源码](https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/releases/download/v0.4.0/active-ragdoll-sdk-0.4.0-source.zip) · [SHA-256](https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/releases/download/v0.4.1/SHA256SUMS.txt) · [Full comparison / 提交对比](https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/compare/v0.4.0...v0.4.1)
+
 ## Forge v0.4.0
 
 **Minecraft 1.20.1 · Forge 47.2+ · Windows x64 · x86-64-v3 (AVX2 and FMA)**

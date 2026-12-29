@@ -40,8 +40,7 @@ public final class ClientGtaExport {
     @SubscribeEvent
     public static void joined(ClientPlayerNetworkEvent.LoggingIn event) {
         if (Minecraft.getInstance().getSingleplayerServer() == null || NmSystem.ready() || exporting) return;
-        if (GtaExport.available(BodyManager.configDir())) message("unavailable", ChatFormatting.YELLOW, 0);
-        else showInstructions();
+        message(GtaExport.supported() ? "unavailable" : "platform", ChatFormatting.YELLOW, 0);
     }
 
     private static int showInstructions() {

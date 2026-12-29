@@ -3,18 +3,17 @@ package dev.ragdoll.forge;
 import com.sun.jna.NativeLibrary;
 import com.sun.jna.Platform;
 import dev.ragdoll.nm.NmSystem;
+import dev.ragdoll.nm.SdkLibrary;
 
 import java.io.IOException;
-import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.List;
 import java.util.Properties;
 
-/** Prepares local data for the SDK using a locally installed Delirium SDK. */
+/** Optional local data export using the same SDK as the physics runtime. */
 public final class GtaExport {
-    private static final String LIBRARY = "delirium_physics.dll";
     private static final List<String> DATA = List.of("character.xrt", "build.txt", "taskparams.txt", NmSystem.NUMBERS_FILE);
 
     private GtaExport() {}
@@ -25,7 +24,7 @@ public final class GtaExport {
 
     public static boolean available(Path config) {
         try {
-            return Files.isRegularFile(library(config, loadSettings(config)));
+            return Files.isRegularFile(SdkLibrary.resolve(config).path());
         } catch (IOException | IllegalArgumentException error) {
             return false;
         }
@@ -43,25 +42,11 @@ public final class GtaExport {
         return directory;
     }
 
-    private static Properties loadSettings(Path config) throws IOException {
-        Path properties = config.resolve("activeragdoll.properties");
-        Properties settings = new Properties();
-        if (Files.isRegularFile(properties)) {
-            try (InputStream input = Files.newInputStream(properties)) {
-                settings.load(input);
-            }
-        }
-        return settings;
-    }
-
-    private static Path library(Path config, Properties settings) {
-        return config.resolve(settings.getProperty("library", LIBRARY));
-    }
-
     public static void export(Path game, Path config) throws IOException {
         Path properties = config.resolve("activeragdoll.properties");
-        Properties settings = loadSettings(config);
-        Path library = library(config, settings);
+        SdkLibrary sdk = SdkLibrary.resolve(config);
+        Properties settings = sdk.settings();
+        Path library = sdk.path();
         if (!Files.isRegularFile(library)) throw new IOException("Delirium library is missing: " + library);
 
         Path data = Files.createTempDirectory(config, "nm-export-");

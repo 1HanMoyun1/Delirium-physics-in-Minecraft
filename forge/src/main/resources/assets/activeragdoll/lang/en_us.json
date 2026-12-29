@@ -1,9 +1,9 @@
 {
   "activeragdoll.export.instructions": "[Active Ragdoll] GTA IV is optional. To use your own game data, click %s, paste the full path of the folder containing GTAIV.exe, then press Enter.",
-  "activeragdoll.export.unavailable": "[Active Ragdoll] Physics could not start. Check logs/latest.log and install the matching SDK from the release ZIP. Standalone mode needs no GTA IV.",
+  "activeragdoll.export.unavailable": "[Active Ragdoll] Physics could not start. Check logs/latest.log, the selected profile and write access to config/activeragdoll.",
   "activeragdoll.export.click": "Put the export command in the chat input",
-  "activeragdoll.export.platform": "[Active Ragdoll] In-game GTA IV export requires 64-bit Windows.",
-  "activeragdoll.export.missing": "[Active Ragdoll] Physics needs the locally installed Delirium SDK. Place delirium_physics.dll in config/activeragdoll for this game instance or use your existing setup.",
+  "activeragdoll.export.platform": "[Active Ragdoll] Physics requires Windows x64, 64-bit Java and an x86-64-v3 CPU (AVX2 and FMA).",
+  "activeragdoll.export.missing": "[Active Ragdoll] Could not prepare the physics library. Check the Forge JAR and write access to config/activeragdoll.",
   "activeragdoll.export.singleplayer": "[Active Ragdoll] Open a singleplayer world to export files on this computer. On a dedicated server, the host must set up physics.",
   "activeragdoll.export.ready": "[Active Ragdoll] Physics is already active. Export is unnecessary.",
   "activeragdoll.export.busy": "[Active Ragdoll] GTA IV export is already running.",

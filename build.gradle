@@ -9,6 +9,9 @@ base {
     archivesName = project.archives_base_name
 }
 
+// Fabric keeps its external SDK loader. Public Forge builds compile a separate, offline loader.
+sourceSets.main.java.srcDir 'src/local/java'
+
 repositories {
     mavenCentral()
 }

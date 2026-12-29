@@ -1,10 +1,21 @@
 # Delirium SDK for Active Ragdoll
 
-Forge 0.4.0 uses the Delirium Physics 0.9.3 C SDK with Rapier and an [open standalone profile](standalone/README.md). The [Windows x64 package](https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/releases/download/v0.4.0/active-ragdoll-forge-0.4.0-windows-x64.zip) contains the library in `config/activeragdoll/`. The public JAR contains no native code. GTA IV and local exports are optional. Do not package a player's configuration directory or a DLL from that directory.
+The public Forge 0.4.1 JAR bundles the Windows x64 DLL released with 0.4.0. It uses the Delirium Physics 0.9.3 C SDK with Rapier and an [open standalone profile](standalone/README.md). Local exports are optional.
+
+## Include the SDK in a public Forge build
+
+[Gradle](../forge/standalone-sdk.gradle) downloads and caches the original [0.4.0 Windows x64 package](https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/releases/download/v0.4.0/active-ragdoll-forge-0.4.0-windows-x64.zip) at build time. To supply an existing copy, pass `-PstandaloneSdkZip=<absolute-path-to-zip>` as shown in the [development guide](../docs/dev.md#setup). The task `prepareStandaloneSdk` checks both SHA-256 values before staging the DLL and [third-party notices](../THIRD_PARTY.md). Keep the original archive intact.
+
+| Input | SHA-256 |
+| --- | --- |
+| `active-ragdoll-forge-0.4.0-windows-x64.zip` | `64f7ecfd457bd0608e2b03434d5830c3e8285346e2540c8ad631918aa92b65d8` |
+| `config/activeragdoll/delirium_physics.dll` inside that ZIP | `1d94474bdde0b5496effc4c975caa03c6fc1d0c737fc7f513fee54feb41f3c50` |
+
+The release JAR stores the DLL at `dev/ragdoll/nm/delirium_physics.dll`. At startup the [Forge loader](../forge/src/bundled/java/dev/ragdoll/nm/SdkLibrary.java) verifies the cached file and extracts a fresh copy offline to `config/activeragdoll/natives/<SHA-256>/delirium_physics.dll` when needed. User-supplied DLLs and the `library=` setting apply only to the [external loader](../src/local/java/dev/ragdoll/nm/SdkLibrary.java) used by Fabric source builds, core tests and private Forge builds. Never include a player's configuration, cache or DLL in a public build.
 
 ## Build the published SDK
 
-Download [active-ragdoll-sdk-0.4.0-source.zip](https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/releases/download/v0.4.0/active-ragdoll-sdk-0.4.0-source.zip), verify it against the release's SHA256SUMS.txt and unpack it. This is the patched three-crate workspace used for the DLL. It includes the replacements, lockfile and C header. The Playroom and its assets are outside the build.
+Download [active-ragdoll-sdk-0.4.0-source.zip](https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/releases/download/v0.4.0/active-ragdoll-sdk-0.4.0-source.zip), verify it against [SHA256SUMS.txt](https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/releases/download/v0.4.0/SHA256SUMS.txt) and unpack it. This is the patched three-crate workspace used for the DLL in both releases. It includes the replacements, lockfile and C header. The Playroom and its assets are outside the build.
 
 Use a Rust toolchain supporting the 2024 edition and a Windows x64 linker. From the directory containing `Cargo.lock` and `.cargo/config.toml`, run the following in PowerShell.
 
@@ -43,4 +54,4 @@ The script checks the three pinned inputs, adds the modules and invokes Cargo wi
 | `profile-isolation.patch` | Keeps the process-wide standalone and local profiles separate. Initialize one profile before creating agents. Restart to change it. |
 | `gta-export.rs` | Provides `nm_export_gta_files` for the optional singleplayer command. The exporter uses a separate library instance and keeps the result on the player's computer. |
 
-For a clean smoke test put the newly built library alone in `config/activeragdoll`. Follow [the development guide](../docs/dev.md) to run the core tests and Forge GameTests.
+To smoke-test a locally rebuilt DLL, put it alone in a dedicated `ACTIVERAGDOLL_CONFIG` directory and use the [core test runner](../docs/dev.md#tests). Public Forge GameTests exercise the pinned SDK from the release package.

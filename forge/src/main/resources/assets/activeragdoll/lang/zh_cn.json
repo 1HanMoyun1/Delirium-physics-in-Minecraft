@@ -1,9 +1,9 @@
 {
   "activeragdoll.export.instructions": "【Active Ragdoll】独立模式无需 GTA IV。如需改用自己的游戏数据，请点击 %s，粘贴直接包含 GTAIV.exe 的文件夹完整路径，再按回车。",
-  "activeragdoll.export.unavailable": "【Active Ragdoll】物理启动失败。请检查 logs/latest.log 和发布包中的配套 SDK。独立模式无需 GTA IV。",
+  "activeragdoll.export.unavailable": "【Active Ragdoll】物理启动失败。请检查 logs/latest.log、所选的物理配置及 config/activeragdoll 目录的写入权限。",
   "activeragdoll.export.click": "将导出命令填入聊天输入框",
-  "activeragdoll.export.platform": "【Active Ragdoll】游戏内导出 GTA IV 文件需要 64 位 Windows。",
-  "activeragdoll.export.missing": "【Active Ragdoll】布娃娃物理需要本机的 Delirium SDK。请将 delirium_physics.dll 放入此游戏实例的 config/activeragdoll 文件夹，已有配置可以继续使用。",
+  "activeragdoll.export.platform": "【Active Ragdoll】物理引擎需要 Windows x64、64 位 Java 和支持 x86-64-v3（含 AVX2 和 FMA）的处理器。",
+  "activeragdoll.export.missing": "【Active Ragdoll】无法准备物理库。请检查 Forge 模组 JAR 是否完整及 config/activeragdoll 目录的写入权限。",
   "activeragdoll.export.singleplayer": "【Active Ragdoll】请进入单人世界，在本机导出文件。独立服务器需要由服主配置物理。",
   "activeragdoll.export.ready": "【Active Ragdoll】布娃娃物理已经启用，无需再次导出。",
   "activeragdoll.export.busy": "【Active Ragdoll】正在导出 GTA IV 文件，请稍等。",

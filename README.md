@@ -2,7 +2,7 @@
 
 <p align="center">
   <b>Active ragdolls for Minecraft’s humanoid mobs</b><br>
-  <sub>Forge 0.4.0 works without GTA IV from the first launch. Delirium Physics drives balance, impact reactions and ledge grabs.</sub>
+  <sub>Mobs stumble, brace and catch ledges. Forge 0.4.1 includes Delirium Physics in a single JAR.</sub>
 </p>
 
 <p align="center">
@@ -14,7 +14,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/releases/download/v0.4.0/active-ragdoll-forge-0.4.0-windows-x64.zip"><b>Download Forge 0.4.0 · Windows x64 ZIP</b></a>
+  <a href="https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/releases/download/v0.4.1/active-ragdoll-forge-0.4.1.jar"><b>Download Forge 0.4.1 · Windows x64 JAR</b></a>
+  &nbsp;·&nbsp; <a href="https://www.curseforge.com/minecraft/mc-mods/delirium-physics">CurseForge</a>
   &nbsp;·&nbsp; <a href="docs/install.md"><b>Install guide</b></a>
   &nbsp;·&nbsp; <a href="#status">What works</a>
   &nbsp;·&nbsp; <a href="README.zh-CN.md">中文说明</a>
@@ -71,7 +72,7 @@
 [Delirium Physics](https://github.com/PVCPC/delirium-physics) brings Euphoria-style character physics to Minecraft. A mob can brace after a shove, catch an edge as it falls, or get back up after an explosion. Forge also offers animated locomotion with a handoff to physics on impact.
 
 > [!IMPORTANT]
-> **Forge 0.4.0 needs no GTA IV installation or export.** Extract the [Windows x64 ZIP](https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/releases/download/v0.4.0/active-ragdoll-forge-0.4.0-windows-x64.zip) into your Minecraft 1.20.1 instance. It includes both the JAR and SDK. Replace both when upgrading. The standalone profile uses open [no-game 0.9.3 replacements](native-patches/standalone/README.md) and built-in get-up poses. Existing local exports remain optional on Forge. Fabric 0.3.1 still uses the earlier setup.
+> **Put [active-ragdoll-forge-0.4.1.jar](https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/releases/download/v0.4.1/active-ragdoll-forge-0.4.1.jar) in your instance’s `mods/` folder and launch Forge.** The mod unpacks and verifies the bundled physics engine offline. If you’re upgrading, remove the old Active Ragdoll JAR first. Keep your settings and local data. For multiplayer, install the same JAR on the server and every client.
 
 > [!NOTE]
 > **This project is almost 100% written by AI** ([Claude Code](https://claude.com/claude-code) and Codex). The author
@@ -80,9 +81,9 @@
 
 ## Status
 
-[Forge 0.4.0 changelog](CHANGELOG.md#forge-v040) · [Installation and upgrades](docs/install.md) · [All releases](https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/releases)
+[Forge 0.4.1 changelog](CHANGELOG.md#forge-v041) · [Installation and upgrades](docs/install.md) · [All releases](https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/releases)
 
-Minecraft 1.20.1 on Windows x64 with an x86-64-v3 CPU (including AVX2 and FMA). Forge is the main experimental build. Most verification is headless.
+Minecraft Java 1.20.1 · Forge 47.2+ · 64-bit Java 17 · Windows x64 · x86-64-v3 CPU (including AVX2 and FMA). Forge is the main experimental build. Most verification is headless.
 
 - **Physical drops** roll, collide and stack in a Rapier simulation. Choose ragdoll equipment or all drops and collect them by touch or with Use.
 - **Swimming** adapts to water depth and body size. Mobs can turn their heads, attack and use crossbows during a stroke. Blood spreads and fades on the water.
@@ -93,7 +94,7 @@ Minecraft 1.20.1 on Windows x64 with an x86-64-v3 CPU (including AVX2 and FMA). 
 - Skeletons, strays and wither skeletons use black impact scars and bone debris matching their vanilla texture colors. Enable Skeleton Blood in the in-world mod menu or set `skeletonBlood = true` in the same server config to give new wounds the standard blood effects.
 - Built-in get-up poses from the front or back, with optional clips for the local profile
 - [Corpse leads](docs/corpse-leads.md) attach to individual body segments for dragging or suspension from fences. Fence ties survive chunk reload.
-- On Forge, fast physical impacts with walls or the floor can injure living ragdolls and use the updated [Delirium SDK](native-patches/README.md). A single landing is charged once across physics and vanilla fall damage.
+- On Forge, the bundled [Delirium SDK](native-patches/README.md) lets hard impacts with walls or the floor injure living ragdolls. A single landing is charged once across physics and vanilla fall damage.
 - Forge has independent switches for explosion, blade and high-speed impact dismemberment. Collision and blast marks use the damage dealt to determine their size and density.
 - The Forge Gravity Gun grabs the limb under the crosshair from up to 24 blocks away while Use is held. The grab point follows the aim with a damped pull. Swing and release to fling the body, or press Attack during the grip for a stronger push. Find it in Tools & Utilities or use `/give @s activeragdoll:gravity_gun`.
 - Bracing against blocks while stumbling, grabbing and hanging from ledges while falling
@@ -114,14 +115,14 @@ Minecraft 1.20.1 on Windows x64 with an x86-64-v3 CPU (including AVX2 and FMA). 
 
 ## Playing
 
-Close Minecraft, then extract the ZIP so the JAR lands in `mods/` and `delirium_physics.dll` in `config/activeragdoll/`. A fresh install logs `Delirium Physics 100 ready (standalone`. Set `profile=standalone` to use it alongside an older local export. See the [install guide](docs/install.md) for server setup and optional local data.
+Enter a world. On a fresh install, look for `Delirium Physics 100 ready (standalone` in `logs/latest.log`. This profile uses the [open no-game 0.9.3 data](native-patches/standalone/README.md) and built-in get-up poses. A complete local export still takes priority by default. See the [install guide](docs/install.md) to switch profiles.
 
-Use `/ragdoll` for a test dummy, `/ragdoll shove [strength]` for a nearby push and `/ragdoll clear` to remove loaded ragdolls and release their equipment.
+With command permissions, use `/ragdoll` to spawn a dummy, `/ragdoll shove [strength]` to push nearby bodies and `/ragdoll clear` to remove loaded ragdolls and release their equipment.
 
 ## Developing
 
-- [docs/dev.md](docs/dev.md): building, tests, the code's layout and the conventions learned the hard way
-- [docs/data-setup.md](docs/data-setup.md): what's read from GTA IV and what each file is for
+- The [developer guide](docs/dev.md) covers builds, testing, code layout and project conventions.
+- [Optional local physics data](docs/data-setup.md) explains the files used by the local profile.
 
 ## Licence
 

@@ -2,7 +2,7 @@
 
 <p align="center">
   <b>Minecraft 人形生物的主动布娃娃物理</b><br>
-  <sub>Forge 0.4.0 首次运行无需 GTA IV。受击、踉跄、抓边和摔倒由 Delirium Physics 驱动。</sub>
+  <sub>生物受击后会踉跄、撑墙、抓住边缘。Forge 0.4.1 已内置 Delirium Physics，只需安装一个 JAR。</sub>
 </p>
 
 <p align="center">
@@ -14,8 +14,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/releases/download/v0.4.0/active-ragdoll-forge-0.4.0-windows-x64.zip"><b>下载 Forge 0.4.0 整合包 · Windows x64 ZIP</b></a>
-  &nbsp;·&nbsp; <a href="docs/install.md"><b>安装说明</b></a>
+  <a href="https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/releases/download/v0.4.1/active-ragdoll-forge-0.4.1.jar"><b>下载 Forge 0.4.1 · Windows x64 JAR</b></a>
+  &nbsp;·&nbsp; <a href="https://www.curseforge.com/minecraft/mc-mods/delirium-physics">CurseForge</a>
+  &nbsp;·&nbsp; <a href="docs/install.md#中文安装说明"><b>安装说明</b></a>
   &nbsp;·&nbsp; <a href="#当前进度">当前进度</a>
   &nbsp;·&nbsp; <a href="README.md">English</a>
 </p>
@@ -68,10 +69,10 @@
 
 ---
 
-[Delirium Physics](https://github.com/PVCPC/delirium-physics) 将 GTA IV 中 Euphoria 风格的角色物理带到 Minecraft。推挤、箭矢和爆炸会让生物尝试踏步稳住身体，失足时还会伸手抓住边沿。Forge 也支持在平时使用动画，受击时切换到物理模拟。
+[Delirium Physics](https://github.com/PVCPC/delirium-physics) 将 Euphoria 风格的角色物理带到 Minecraft。推挤、箭矢和爆炸会让生物尝试踏步稳住身体，失足时还会伸手抓住边沿。Forge 也支持在平时使用动画，受击时切换到物理模拟。
 
 > [!IMPORTANT]
-> **Forge 0.4.0 首次安装只需解压[Windows x64 整合包](https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/releases/download/v0.4.0/active-ragdoll-forge-0.4.0-windows-x64.zip)到 Minecraft 1.20.1 实例根目录。** 包内有模组 JAR 和配套 SDK，升级时两者都要替换。独立参数来自开源 [no-game 0.9.3](native-patches/standalone/README.md)，起身使用本项目的动作。旧版本机导出可继续使用，体感可能与独立模式不同。Fabric 0.3.1 仍需原有的本机导出流程。
+> **把 [active-ragdoll-forge-0.4.1.jar](https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/releases/download/v0.4.1/active-ragdoll-forge-0.4.1.jar) 放进游戏实例的 `mods/` 文件夹，启动 Forge 即可。** 模组会离线解压并校验内置物理引擎。升级时先移走旧版 Active Ragdoll JAR，保留已有配置和本机数据。联机时，服务端和所有客户端都装同一版本的 JAR。
 
 > [!NOTE]
 > **本项目几乎 100% 由 AI 编写**（[Claude Code](https://claude.com/claude-code) 和 Codex）。作者本人不会编程，只负责提需求、进游戏测试和反馈问题。难免有粗糙的地方。
@@ -79,9 +80,9 @@
 
 ## 当前进度
 
-[Forge 0.4.0 更新记录](CHANGELOG.md#forge-v040) · [安装、升级和配置](docs/install.md) · [所有版本](https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/releases)
+[Forge 0.4.1 更新记录](CHANGELOG.md#forge-v041) · [安装、升级和配置](docs/install.md#中文安装说明) · [所有版本](https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/releases)
 
-Minecraft 1.20.1，Windows x64，处理器需支持 x86-64-v3（含 AVX2、FMA）。Forge 为主力版本，仍处于实验阶段。以下功能主要通过无头测试验证。
+Minecraft Java 1.20.1 · Forge 47.2+ · 64 位 Java 17 · Windows x64 · 支持 x86-64-v3（含 AVX2 和 FMA）的处理器。Forge 为主力版本，仍处于实验阶段。以下功能主要通过无头测试验证。
 
 - **物理掉落物**由 Rapier 模拟碰撞、滚动和堆叠。默认接管布娃娃掉落的物品，可在设置中扩展到全部掉落物。支持自动拾取或对准物品右键拾取。
 - **游泳与涉水**根据水深和体型选择姿势。游泳时保留转头、攻击和用弩动作，水面血迹会逐渐扩散消退。
@@ -93,7 +94,7 @@ Minecraft 1.20.1，Windows x64，处理器需支持 x86-64-v3（含 AVX2、FMA�
 - 骷髅、流浪者和凋零骷髅默认使用黑色伤痕和各自材质颜色的骨屑。打开单人世界设置里的「骷髅通用出血」，或在同一服务器配置文件中设置 `skeletonBlood = true`，可为新伤口恢复通用出血效果。
 - 倒地后可以从俯卧或仰卧起身。本机模式可选用自己导出的起身片段。
 - 使用原版拴绳拖拽尸体，可将不同肢体分别拴到栅栏上。栅栏拴绳会随尸体存档。[操作说明](docs/corpse-leads.md)
-- Forge 的活体布娃娃高速撞墙或砸地时会受伤，同一次落地只扣一次血。该功能需要配套的 [Delirium SDK](native-patches/README.md)。
+- Forge 内置的 [Delirium SDK](native-patches/README.md) 支持撞击伤害。活体布娃娃高速撞墙或砸地时会受伤，同一次落地只扣一次血。
 - Forge 的爆炸、锐器和高速撞击断肢可以分别开关。撞击和爆炸血迹按伤害量改变范围和密度，撞击痕迹集中在接触部位。
 - Forge 重力枪按住使用键可抓住最远 24 格内准星所指的肢体，抓取点会随瞄准方向移动。摆动视角后松手可顺势甩出，抓持时按攻击键可强力推射。可在创造物品栏的工具与实用物品中找到，也可用 `/give @s activeragdoll:gravity_gun` 获取。
 - 踉跄时伸手撑住方块，坠落时抓住并挂在边缘上
@@ -113,14 +114,14 @@ Minecraft 1.20.1，Windows x64，处理器需支持 x86-64-v3（含 AVX2、FMA�
 
 ## 游玩
 
-退出游戏，解压整合包，让 JAR 位于 `mods/`，让 `delirium_physics.dll` 位于 `config/activeragdoll/`。启动后在日志中检查 `Delirium Physics 100 ready (standalone`。新装无需运行导出命令。旧版玩家可设 `profile=standalone` 强制使用独立模式。[安装说明](docs/install.md)也涵盖联机和可选的本机导出。
+新装后进入世界，在 `logs/latest.log` 中可看到 `Delirium Physics 100 ready (standalone`。独立模式使用开源 [no-game 0.9.3](native-patches/standalone/README.md) 参数和模组自带的起身动作。已有完整本机导出的玩家默认会沿用旧数据，切换方式见[安装说明](docs/install.md#中文安装说明)。
 
-`/ragdoll` 生成测试假人，`/ragdoll shove [力度]` 推开附近的身体，`/ragdoll clear` 清理已加载的布娃娃并释放剩余装备。
+有命令权限时，输入 `/ragdoll` 生成假人，`/ragdoll shove [力度]` 推开附近的身体，`/ragdoll clear` 清理已加载的布娃娃并释放剩余装备。
 
 ## 开发
 
-- [docs/dev.md](docs/dev.md)：编译、测试、代码结构、踩过的坑
-- [docs/data-setup.md](docs/data-setup.md)：从 GTA IV 读了什么、每个文件做什么用
+- [开发指南](docs/dev.md)介绍编译、测试、代码结构和项目约定。
+- [可选的本机数据](docs/data-setup.md)介绍本机模式使用的文件及其用途。
 
 ## 许可证
 

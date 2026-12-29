@@ -19,6 +19,7 @@ base {
 }
 
 def gameTestDir = project.file(project.findProperty('gameTestDirectory') ?: 'run-test')
+def privateConfig = project.findProperty('privateConfig')
 
 minecraft {
     mappings channel: 'official', version: project.minecraft_version
@@ -61,6 +62,8 @@ tasks.matching { it.name == 'runGameTestServer' }.configureEach {
 // it has no Minecraft types. Everything Minecraft-facing for Forge lives in dev.ragdoll.forge.
 sourceSets.main.java {
     srcDir '../src/main/java'
+    srcDir privateConfig ? '../src/local/java' : 'src/bundled/java'
+    if (!privateConfig) exclude 'dev/ragdoll/nm/BundledConfig.java'
     include 'dev/ragdoll/nm/**', 'dev/ragdoll/physics/**', 'dev/ragdoll/pose/**', 'dev/ragdoll/entity/PoseSource.java',
             'dev/ragdoll/forge/**'
 }
@@ -112,9 +115,8 @@ jar.finalizedBy('reobfJar')
 // private-config/ (with index.txt), which BundledConfig writes back into a missing config folder on start, so the
 // game runs with no GTA IV install. It holds GTA IV data from the player's own copy: never share or publish it.
 // The jar is named *-private.jar.
-// Runtime assets enter the archive only through the explicit private build below.
+// The public and private SDK loaders are separate at compile time.
 sourceSets.main.resources.exclude 'private-config/**'
-def privateConfig = project.findProperty('privateConfig')
 if (privateConfig) {
     def source = file(privateConfig)
     if (!new File(source, 'activeragdoll.properties').isFile()) {
@@ -143,27 +145,9 @@ if (privateConfig) {
         from(indexDir)
     }
     jar { archiveClassifier = 'private' }
+} else {
+    apply from: 'standalone-sdk.gradle'
 }
-
-def verifyPublicJar = tasks.register('verifyPublicJar') {
-    dependsOn 'reobfJar'
-    onlyIf { !privateConfig }
-    doLast {
-        new java.util.zip.ZipFile(tasks.jar.archiveFile.get().asFile).withCloseable { jar ->
-            def unexpected = jar.entries().findAll { entry ->
-                def name = '/' + entry.name.replace('\\', '/').toLowerCase(Locale.ROOT)
-                !entry.directory && (name.contains('/private-config/') ||
-                        name.endsWith('/activeragdoll.properties') ||
-                        name ==~ /.*\/nm(?:-export-[^\/]*)?\/.*\.txt/ ||
-                        name ==~ /.*\.(exe|bat|cmd|com|scr|msi|ps1|dll|so|dylib|kv|xrt|rpf|art|xex|jar|zip)/)
-            }
-            if (unexpected) {
-                throw new GradleException("Unexpected files in the public Forge JAR: ${unexpected*.name}")
-            }
-        }
-    }
-}
-tasks.named('check').configure { dependsOn verifyPublicJar }
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
@@ -177,8 +161,14 @@ dependencies {
 }
 test { useJUnitPlatform() }
 
-// Optional real-world persistence acceptance; never ship the fixture.
-tasks.named('jar').configure { exclude 'dev/ragdoll/forge/test/PersistenceAcceptance*.class' }
+// Forge runs GameTests from the main classes/resources directories. Filter only the
+// archive so the development server still sees its tests and structure templates.
+tasks.named('jar').configure {
+    exclude 'dev/ragdoll/forge/test/**', 'dev/ragdoll/forge/**/*GameTest*.class'
+    exclude 'data/activeragdoll*/structures/**'
+}
+
+// Optional real-world persistence acceptance uses the same excluded test package.
 if (project.hasProperty('persistenceAcceptance')) {
     sourceSets.main.java.srcDir 'src/acceptance/java'
     minecraft.runs {

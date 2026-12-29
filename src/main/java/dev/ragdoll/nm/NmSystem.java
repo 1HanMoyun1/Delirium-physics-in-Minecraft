@@ -95,18 +95,22 @@ public final class NmSystem {
         return current != null && current.standalone;
     }
 
-    private NmSystem(Path configDir) throws IOException {
-        this.dir = configDir;
-        java.util.List<String> restored = BundledConfig.restore(configDir, NmSystem.class.getClassLoader());
-        if (!restored.isEmpty()) LOG.info("Wrote {} file(s) from this private jar into {}: {}", restored.size(), configDir, restored);
+    static Properties readSettings(Path configDir) throws IOException {
         Properties p = new Properties();
         Path props = configDir.resolve("activeragdoll.properties");
-        if (Files.exists(props)) try (InputStream in = Files.newInputStream(props)) { p.load(in); }
-        Path libPath = configDir.resolve(p.getProperty("library", "delirium_physics.dll")).toAbsolutePath();
+        if (Files.isRegularFile(props)) try (InputStream in = Files.newInputStream(props)) { p.load(in); }
+        return p;
+    }
+
+    private NmSystem(Path configDir) throws IOException {
+        this.dir = configDir;
+        SdkLibrary sdk = SdkLibrary.resolve(configDir);
+        Properties p = sdk.settings();
+        Path libPath = sdk.path();
         Path nmDir = configDir.resolve(p.getProperty("nm", "nm"));
         PhysicsProfile profile = PhysicsProfile.select(configDir, nmDir, p);
         standalone = profile.standalone();
-        if (!Files.exists(libPath)) throw new IllegalStateException("Delirium library not found: " + libPath);
+        if (!Files.isRegularFile(libPath)) throw new IllegalStateException("Delirium library not found: " + libPath);
         // the SDK takes UTF-8 paths (JNA's default is the system code page: GBK breaks Chinese folder names)
         lib = Native.load(libPath.toString(), NmLib.class, java.util.Map.of(com.sun.jna.Library.OPTION_STRING_ENCODING, "UTF-8"));
         detachedContactsSupported = supportsDetachedContacts(lib);
