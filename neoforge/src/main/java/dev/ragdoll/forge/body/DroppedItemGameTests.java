@@ -57,7 +57,8 @@ public final class DroppedItemGameTests {
         });
     }
 
-    @GameTest(template = "empty5x5", timeoutTicks = 35, batch = "all_item_physics")
+    // The barrier roof of the three-block room clips upward throws from eye level.
+    @GameTest(template = "cliff", timeoutTicks = 35, batch = "all_item_physics")
     public static void playerTossKeepsItsVanillaThrowVelocityAndNoOpenAirTeleport(GameTestHelper helper) {
         var player = helper.makeMockPlayer(net.minecraft.world.level.GameType.CREATIVE);
         Vec3 origin = Vec3.atCenterOf(helper.absolutePos(new BlockPos(1, 2, 2)));
@@ -66,14 +67,17 @@ public final class DroppedItemGameTests {
         var drop = player.drop(new ItemStack(Items.APPLE), false);
         helper.assertTrue(drop != null && drop.getDeltaMovement().x > .18, "vanilla did not produce a throw");
         Vec3 start = drop.position();
+        Vec3 throwVelocity = drop.getDeltaMovement();
+        helper.assertTrue(helper.getLevel().noCollision(drop, drop.getBoundingBox().expandTowards(throwVelocity.scale(2)).inflate(.12)),
+                "the two-tick throw path must be clear of the fixture walls and ceiling");
         if (!drop.isAddedToLevel()) helper.getLevel().addFreshEntity(drop);
         var state = ItemPhysics.state(drop);
         state.prepare(drop);
         helper.assertTrue(Math.abs(state.center(1).y - start.y) < 1e-5,
                 "open-air spawn teleported vertically: " + state.center(1).y + " vs " + start.y);
         helper.runAfterDelay(2, () -> {
-            helper.assertTrue(drop.getX() > start.x + .25 && drop.getDeltaMovement().x > .15,
-                    "enabling item physics discarded the player's vanilla throw speed");
+            helper.assertTrue(drop.getX() > start.x + .25 && drop.getDeltaMovement().x > .9 * throwVelocity.x,
+                    "lost horizontal throw speed from " + throwVelocity + " to " + drop.getDeltaMovement());
             helper.succeed();
         });
     }
