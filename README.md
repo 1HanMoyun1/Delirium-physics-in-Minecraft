@@ -2,24 +2,31 @@
 
 <p align="center">
   <b>Active ragdolls for Minecraft’s humanoid mobs</b><br>
-  <sub>Mobs stumble, brace and catch ledges. Forge 0.4.1 includes Delirium Physics in a single JAR.</sub>
+  <sub>Mobs stumble, brace and catch ledges. Choose one JAR for NeoForge 1.21.1 or Forge 1.20.1.</sub>
 </p>
 
 <p align="center">
-  <a href="https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/releases/latest"><img src="https://img.shields.io/github/v/release/SpringBridgee/Delirium-physics-in-Minecraft?label=release&color=2ea44f" alt="Latest release"></a>
-  <img src="https://img.shields.io/badge/Minecraft-1.20.1-62b47a" alt="Minecraft 1.20.1">
-  <img src="https://img.shields.io/badge/Forge-47.2%2B-e04e14" alt="Forge 47.2+">
+  <a href="https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/releases"><img src="https://img.shields.io/github/v/release/SpringBridgee/Delirium-physics-in-Minecraft?label=release&color=2ea44f" alt="Latest release"></a>
+  <a href="https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/releases/tag/v0.4.1-neoforge-1.21.1"><img src="https://img.shields.io/badge/NeoForge-1.21.1-e04e14" alt="NeoForge 1.21.1"></a>
+  <a href="https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/releases/tag/v0.4.1"><img src="https://img.shields.io/badge/Forge-1.20.1-40597d" alt="Forge 1.20.1"></a>
   <img src="https://img.shields.io/badge/Windows-x64-0078d4" alt="Windows x64">
   <a href="LICENSE"><img src="https://img.shields.io/github/license/SpringBridgee/Delirium-physics-in-Minecraft?color=blue" alt="License"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/releases/download/v0.4.1/active-ragdoll-forge-0.4.1.jar"><b>Download Forge 0.4.1 · Windows x64 JAR</b></a>
+  <a href="https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/releases/download/v0.4.1-neoforge-1.21.1/active-ragdoll-neoforge-1.21.1-0.4.1.jar"><b>Download for NeoForge 1.21.1</b></a>
+  &nbsp;·&nbsp; <a href="https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/releases/download/v0.4.1/active-ragdoll-forge-0.4.1.jar"><b>Download for Forge 1.20.1</b></a>
   &nbsp;·&nbsp; <a href="https://www.curseforge.com/minecraft/mc-mods/delirium-physics">CurseForge</a>
-  &nbsp;·&nbsp; <a href="docs/install.md"><b>Install guide</b></a>
+  &nbsp;·&nbsp; <a href="https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/blob/1.21.1/docs/install.md"><b>NeoForge install guide</b></a>
+  &nbsp;·&nbsp; <a href="docs/install.md"><b>Forge install guide</b></a>
   &nbsp;·&nbsp; <a href="#status">What works</a>
   &nbsp;·&nbsp; <a href="README.zh-CN.md">中文说明</a>
 </p>
+
+| Minecraft | Loader | Java | Source branch | Windows x64 download |
+| --- | --- | --- | --- | --- |
+| 1.21.1 | NeoForge 21.1.262+ | 21 | [`1.21.1`](https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/tree/1.21.1) | [NeoForge 0.4.1 JAR](https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/releases/download/v0.4.1-neoforge-1.21.1/active-ragdoll-neoforge-1.21.1-0.4.1.jar) |
+| 1.20.1 | Forge 47.2+ | 17 | [`main`](https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/tree/main) | [Forge 0.4.1 JAR](https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/releases/download/v0.4.1/active-ragdoll-forge-0.4.1.jar) |
 
 <p align="center">
   <img src="docs/media/hero.gif" width="640" alt="A zombie pushed off a wall grabs the edge, hangs on, then drops and lands">
@@ -83,7 +90,7 @@
 
 [Forge 0.4.1 changelog](CHANGELOG.md#forge-v041) · [Installation and upgrades](docs/install.md) · [All releases](https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/releases)
 
-Minecraft Java 1.20.1 · Forge 47.2+ · 64-bit Java 17 · Windows x64 · x86-64-v3 CPU (including AVX2 and FMA). Forge is the main experimental build. Most verification is headless.
+Minecraft Java 1.20.1 · Forge 47.2+ · 64-bit Java 17 · Windows x64 · x86-64-v3 CPU (including AVX2 and FMA). The details below cover Forge 1.20.1, tested mainly on headless servers. [NeoForge 1.21.1 guide](https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/tree/1.21.1)
 
 - **Physical drops** roll, collide and stack in a Rapier simulation. Choose ragdoll equipment or all drops and collect them by touch or with Use.
 - **Swimming** adapts to water depth and body size. Mobs can turn their heads, attack and use crossbows during a stroke. Blood spreads and fades on the water.
@@ -103,9 +110,9 @@ Minecraft Java 1.20.1 · Forge 47.2+ · 64-bit Java 17 · Windows x64 · x86-64-
 - Physical walking turns with the path and adjusts foot placement on shallow terrain changes
 - Limbs drawn as smooth bending meshes; held items and armour follow the physical body
 - [Timeless and Classics Zero](https://www.curseforge.com/minecraft/mc-mods/timeless-and-classics-zero) (TACZ) adds weapon-specific reactions and shotgun volleys. Bullets can strike individual body parts on a prone target.
-- Forge only: **skeletons** get the same body (thin limbs on their own skin), and draw their bow physically: both
+- **Skeletons** get the same body (thin limbs on their own skin), and draw their bow physically: both
   arms rise toward the target with the hands meeting in front, while the trunk stays with the balancer (no animation)
-- Forge only: grounded mobs can turn toward a target and archers can strafe while aiming
+- Grounded mobs can turn toward a target and archers can strafe while aiming
 
 ## Known limits
 

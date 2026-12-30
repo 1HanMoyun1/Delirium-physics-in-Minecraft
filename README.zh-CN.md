@@ -2,24 +2,31 @@
 
 <p align="center">
   <b>Minecraft 人形生物的主动布娃娃物理</b><br>
-  <sub>生物受击后会踉跄、撑墙、抓住边缘。Forge 0.4.1 已内置 Delirium Physics，只需安装一个 JAR。</sub>
+  <sub>生物受击后会踉跄、撑墙、抓住边缘。支持 NeoForge 1.21.1 和 Forge 1.20.1，按版本选择一个 JAR 即可。</sub>
 </p>
 
 <p align="center">
-  <a href="https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/releases/latest"><img src="https://img.shields.io/github/v/release/SpringBridgee/Delirium-physics-in-Minecraft?label=release&color=2ea44f" alt="最新版本"></a>
-  <img src="https://img.shields.io/badge/Minecraft-1.20.1-62b47a" alt="Minecraft 1.20.1">
-  <img src="https://img.shields.io/badge/Forge-47.2%2B-e04e14" alt="Forge 47.2+">
+  <a href="https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/releases"><img src="https://img.shields.io/github/v/release/SpringBridgee/Delirium-physics-in-Minecraft?label=release&color=2ea44f" alt="最新版本"></a>
+  <a href="https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/releases/tag/v0.4.1-neoforge-1.21.1"><img src="https://img.shields.io/badge/NeoForge-1.21.1-e04e14" alt="NeoForge 1.21.1"></a>
+  <a href="https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/releases/tag/v0.4.1"><img src="https://img.shields.io/badge/Forge-1.20.1-40597d" alt="Forge 1.20.1"></a>
   <img src="https://img.shields.io/badge/Windows-x64-0078d4" alt="Windows x64">
   <a href="LICENSE"><img src="https://img.shields.io/github/license/SpringBridgee/Delirium-physics-in-Minecraft?color=blue" alt="许可证"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/releases/download/v0.4.1/active-ragdoll-forge-0.4.1.jar"><b>下载 Forge 0.4.1 · Windows x64 JAR</b></a>
+  <a href="https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/releases/download/v0.4.1-neoforge-1.21.1/active-ragdoll-neoforge-1.21.1-0.4.1.jar"><b>下载 NeoForge 1.21.1 版</b></a>
+  &nbsp;·&nbsp; <a href="https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/releases/download/v0.4.1/active-ragdoll-forge-0.4.1.jar"><b>下载 Forge 1.20.1 版</b></a>
   &nbsp;·&nbsp; <a href="https://www.curseforge.com/minecraft/mc-mods/delirium-physics">CurseForge</a>
-  &nbsp;·&nbsp; <a href="docs/install.md#中文安装说明"><b>安装说明</b></a>
+  &nbsp;·&nbsp; <a href="https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/blob/1.21.1/docs/install.md#中文安装说明"><b>NeoForge 安装说明</b></a>
+  &nbsp;·&nbsp; <a href="docs/install.md#中文安装说明"><b>Forge 安装说明</b></a>
   &nbsp;·&nbsp; <a href="#当前进度">当前进度</a>
   &nbsp;·&nbsp; <a href="README.md">English</a>
 </p>
+
+| Minecraft | 加载器 | Java | 源码分支 | Windows x64 下载 |
+| --- | --- | --- | --- | --- |
+| 1.21.1 | NeoForge 21.1.262+ | 21 | [`1.21.1`](https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/tree/1.21.1) | [NeoForge 0.4.1 JAR](https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/releases/download/v0.4.1-neoforge-1.21.1/active-ragdoll-neoforge-1.21.1-0.4.1.jar) |
+| 1.20.1 | Forge 47.2+ | 17 | [`main`](https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/tree/main) | [Forge 0.4.1 JAR](https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/releases/download/v0.4.1/active-ragdoll-forge-0.4.1.jar) |
 
 <p align="center">
   <img src="docs/media/hero.gif" width="640" alt="僵尸被推下墙，伸手抓住边缘挂住，然后松手落地">
@@ -82,7 +89,7 @@
 
 [Forge 0.4.1 更新记录](CHANGELOG.md#forge-v041) · [安装、升级和配置](docs/install.md#中文安装说明) · [所有版本](https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/releases)
 
-Minecraft Java 1.20.1 · Forge 47.2+ · 64 位 Java 17 · Windows x64 · 支持 x86-64-v3（含 AVX2 和 FMA）的处理器。Forge 为主力版本，仍处于实验阶段。以下功能主要通过无头测试验证。
+Minecraft Java 1.20.1 · Forge 47.2+ · 64 位 Java 17 · Windows x64 · 支持 x86-64-v3（含 AVX2 和 FMA）的处理器。本页下方介绍 Forge 1.20.1 版，主要通过无头测试验证。[NeoForge 1.21.1 说明](https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/blob/1.21.1/README.zh-CN.md)
 
 - **物理掉落物**由 Rapier 模拟碰撞、滚动和堆叠。默认接管布娃娃掉落的物品，可在设置中扩展到全部掉落物。支持自动拾取或对准物品右键拾取。
 - **游泳与涉水**根据水深和体型选择姿势。游泳时保留转头、攻击和用弩动作，水面血迹会逐渐扩散消退。
@@ -102,9 +109,9 @@ Minecraft Java 1.20.1 · Forge 47.2+ · 64 位 Java 17 · Windows x64 · 支持 
 - 小僵尸使用 Delirium 单独拟合的身体，保留原版的大头和短四肢
 - 物理步态能随寻路转向，并在小落差处调整落脚高度
 - 四肢渲染成可平滑弯曲的网格；手持物品和盔甲跟着物理身体走
-- 仅 Forge：装了 [永恒枪械工坊：零](https://www.curseforge.com/minecraft/mc-mods/timeless-and-classics-zero)（TACZ，可选）时，枪械命中会按枪种（手枪、冲锋枪、步枪、狙击枪）触发不同的中弹反应；霰弹枪的弹丸合成一次冲击；爆头会打在头上；倒在地上的身体也能被打中
-- 仅 Forge：**骷髅**也有同样的物理身体（用骷髅自己的贴图和细四肢），并且用物理方式拉弓：双臂举向目标、两手在身前碰在一起，躯干交给平衡器，没有动画
-- 仅 Forge：站在地上的生物能主动面向目标，持弓生物能边侧移边瞄准
+- 装了 [永恒枪械工坊：零](https://www.curseforge.com/minecraft/mc-mods/timeless-and-classics-zero)（TACZ，可选）时，枪械命中会按枪种（手枪、冲锋枪、步枪、狙击枪）触发不同的中弹反应；霰弹枪的弹丸合成一次冲击；爆头会打在头上；倒在地上的身体也能被打中
+- **骷髅**也有同样的物理身体（用骷髅自己的贴图和细四肢），并且用物理方式拉弓：双臂举向目标、两手在身前碰在一起，躯干交给平衡器，没有动画
+- 站在地上的生物能主动面向目标，持弓生物能边侧移边瞄准
 
 ## 已知限制
 

@@ -2,6 +2,8 @@
 
 [简体中文](#中文安装说明) · [Forge 0.4.1 release](https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/releases/tag/v0.4.1) · [CurseForge](https://www.curseforge.com/minecraft/mc-mods/delirium-physics)
 
+For Minecraft 1.21.1, use the [NeoForge installation guide](https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/blob/1.21.1/docs/install.md).
+
 ## Forge 0.4.1
 
 **Minecraft Java 1.20.1 · Forge 47.2+ · 64-bit Java 17 · Windows x64 · x86-64-v3 CPU (including AVX2 and FMA)**
@@ -48,6 +50,8 @@ To create a local profile, run `/ragdoll-export` in singleplayer followed by the
 [Forge 0.4.0](https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/blob/v0.4.0/docs/install.md) uses a separate Windows DLL and supports standalone physics. Forge 0.3.x and [Fabric 0.3.1](https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/releases/tag/v0.3.1) require a matching SDK and [local data](data-setup.md#manual-export). Fabric also requires Fabric Loader 0.15+ and Fabric API. Keep Forge and Fabric instances separate.
 
 ## 中文安装说明
+
+Minecraft 1.21.1 请看 [NeoForge 安装说明](https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/blob/1.21.1/docs/install.md#中文安装说明)。
 
 **Forge 0.4.1 只需安装一个 JAR。** 适用于 Minecraft Java 1.20.1、Forge 47.2+、64 位 Java 17 和 Windows x64，处理器需支持 x86-64-v3（含 AVX2 和 FMA）。
 
