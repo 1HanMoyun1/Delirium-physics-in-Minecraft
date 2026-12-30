@@ -1457,7 +1457,10 @@ public final class BodyManager {
                     Vec3 destination = path.getEntityPosAtNode(h.mob, path.getNodeCount() - 1);
                     requested = HostEnvironment.approachSpeed(requested, h.lastFeet, destination);
                 }
-                b.walkForward(direction.x, direction.z, Mth.clamp(requested, 0.75 * h.stepPace, 2.4),
+                // Let the leading foot clear a shallow lip before accelerating again.
+                // The full flat-ground pace can pitch the body forward over a carpet.
+                double maxSpeed = balanceStep ? 2.0 : 2.4;
+                b.walkForward(direction.x, direction.z, Mth.clamp(requested, 0.75 * h.stepPace, maxSpeed),
                         AnimationOptions.physicalTurning());
                 return direction;
             }

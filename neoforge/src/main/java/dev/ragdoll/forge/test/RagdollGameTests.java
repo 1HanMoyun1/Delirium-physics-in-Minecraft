@@ -93,7 +93,10 @@ public final class RagdollGameTests {
         double carpetZ = helper.absolutePos(new BlockPos(2, 1, 3)).getZ();
         double endZ = helper.absolutePos(new BlockPos(2, 1, 7)).getZ();
         boolean[] crossedCarpetWithBalance = {false};
+        boolean[] walking = {false};
         helper.onEachTick(() -> {
+            if (BodyManager.usesPhysicalWalking(zombie)) walking[0] = true;
+            else if (walking[0]) helper.fail("lost physical balance crossing the carpet or slab", zombie);
             if (zombie.getDeltaMovement().y > .2 || zombie.getY() > baseY + .125) {
                 helper.fail("jumped on approach to carpet or slab", zombie);
             }
@@ -103,7 +106,7 @@ public final class RagdollGameTests {
                 crossedCarpetWithBalance[0] = true;
             }
             if (zombie.getZ() >= endZ && Math.abs(zombie.getY() - (baseY - 0.5)) < 0.02
-                    && BodyManager.hasBody(zombie) && crossedCarpetWithBalance[0]) {
+                    && walking[0] && BodyManager.hasBody(zombie) && crossedCarpetWithBalance[0]) {
                 helper.succeed();
             }
         });
