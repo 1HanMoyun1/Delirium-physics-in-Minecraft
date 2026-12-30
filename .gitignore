@@ -28,6 +28,10 @@ HANDOFF.md
 AGENTS.md
 backup-before-numbers/
 
+# NeoForge build
+neoforge/libs/
+neoforge/run-test/
+
 # Forge build
 forge/build/
 forge/run/

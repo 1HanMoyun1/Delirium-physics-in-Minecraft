@@ -1,0 +1,48 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "GPL-3.0-only"
+issueTrackerURL = "https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/issues"
+
+[[mods]]
+modId = "activeragdoll"
+version = "${version}"
+displayName = "Active Ragdoll"
+displayURL = "https://github.com/SpringBridgee/Delirium-physics-in-Minecraft"
+authors = "SpringBridgee"
+description = '''
+Active ragdolls for humanoids, swimming, wound reactions and physical equipment drops.
+Includes offline Delirium Physics for Windows x64 with an x86-64-v3 CPU (AVX2 and FMA).
+'''
+
+[[mixins]]
+config = "activeragdoll.mixins.json"
+
+[[mixins]]
+config = "activeragdoll.tacz.mixins.json"
+requiredMods = ["tacz"]
+
+[[mixins]]
+config = "activeragdoll.hyw.mixins.json"
+requiredMods = ["hundred_years_war"]
+
+[[dependencies.activeragdoll]]
+modId = "neoforge"
+type = "required"
+versionRange = "[${neo_version},21.2)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.activeragdoll]]
+modId = "minecraft"
+type = "required"
+versionRange = "[${minecraft_version}]"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.activeragdoll]]
+modId = "tacz"
+type = "optional"
+# TACZ forks such as JYVR have independent version numbers. The runtime adapter checks their API.
+versionRange = "[0,)"
+ordering = "AFTER"
+side = "BOTH"

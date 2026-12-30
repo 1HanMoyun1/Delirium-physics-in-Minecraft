@@ -1,5 +1,17 @@
 # Changelog / 更新记录
 
+## NeoForge 1.21.1 v0.4.1
+
+[NeoForge 1.21.1 JAR](https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/releases/download/v0.4.1-neoforge-1.21.1/active-ragdoll-neoforge-1.21.1-0.4.1.jar) · [Installation / 安装](docs/install.md) · [Forge 1.20.1](https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/releases/tag/v0.4.1)
+
+- Active Ragdoll 0.4.1 now runs on Minecraft Java 1.21.1 with NeoForge 21.1.262 and 64-bit Java 21. The JAR includes offline physics for Windows x64 and requires an x86-64-v3 CPU with AVX2 and FMA.
+- Ported entity rendering, network payloads, equipment and save data to the 1.21.1 APIs. Physical drops, corpse looting, leads, swimming, the gravity gun and optional TaCZ and Hundred Years War reactions are included.
+- Use a separate 1.21.1 instance. The original Forge 1.20.1 release stays available on its own branch.
+
+- 新增 Minecraft Java 1.21.1 的 NeoForge 版，使用 NeoForge 21.1.262 和 64 位 Java 21。单个 JAR 内置离线物理引擎，适用于 Windows x64，处理器需支持 x86-64-v3（含 AVX2、FMA）。
+- 适配 1.21.1 的实体渲染、网络同步、物品组件和存档，保留物理掉落物、尸体搜刮、拴绳、游泳、重力枪以及可选的 TaCZ 和《百年战争》联动。
+- 请使用独立的 1.21.1 游戏实例。原 Forge 1.20.1 版本仍可单独下载。
+
 ## Forge v0.4.1
 
 **Minecraft Java 1.20.1 · Forge 47.2+ · 64-bit Java 17 · Windows x64 · x86-64-v3 CPU (AVX2 and FMA)**
@@ -224,4 +236,4 @@ In-game testing has focused on regular zombies and skeletons. Other supported mo
 
 **实机测试主要集中在普通僵尸和骷髅。** 其他已适配生物的实机测试较少，布娃娃支持仍属实验性。已有自动化测试覆盖部分场景，包括物理接管、尸体重载、水中中箭后保持浮力，以及台阶和跨尸体。
 
-[Full comparison / 完整提交对比](https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/compare/v0.3.2...v0.3.3) · [Settings / 设置说明](docs/install.md#forge-settings)
+[Full comparison / 完整提交对比](https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/compare/v0.3.2...v0.3.3) · [Settings / 设置说明](https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/blob/v0.4.1/docs/install.md#forge-settings)

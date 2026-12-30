@@ -18,10 +18,10 @@ New-Item -ItemType Directory -Force $out | Out-Null
 Push-Location $root
 try {
     # compile main + tests, then write the test runtime classpath (UTF-8) via the printTestCp task
-    & .\gradlew.bat compileTestJava --console=plain -q
+    & .\gradlew.bat -p fabric compileTestJava --console=plain -q
     if ($LASTEXITCODE -ne 0) { throw 'compile failed' }
     $env:CP_OUT = Join-Path $out 'cp.txt'
-    & .\gradlew.bat printTestCp --console=plain -q
+    & .\gradlew.bat -p fabric printTestCp --console=plain -q
     if ($LASTEXITCODE -ne 0) { throw 'could not resolve the test classpath' }
     $cp = [IO.File]::ReadAllText($env:CP_OUT, [Text.Encoding]::UTF8).Trim()
     # the classpath is long: pass it in argfiles. The java launcher reads them in the system code page
@@ -34,7 +34,7 @@ try {
     & "$env:JAVA_HOME\bin\javac.exe" "@$argc" -encoding UTF-8 -d $out (Join-Path $PSScriptRoot 'testrunner\dev\ragdoll\physics\Run.java')
     if ($LASTEXITCODE -ne 0) { throw 'runner compile failed' }
     $selection = if ($Test) { @($Class, $Test) } elseif ($Class) { @($Class) } else {
-        @('--classpath', (Join-Path $root 'build\classes\java\test'))
+        @('--classpath', (Join-Path $root 'fabric\build\classes\java\test'))
     }
     & "$env:JAVA_HOME\bin\java.exe" "@$arg" dev.ragdoll.physics.Run @selection
     exit $LASTEXITCODE

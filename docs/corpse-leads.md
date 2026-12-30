@@ -1,4 +1,4 @@
-# Corpse leads (Forge)
+# Corpse leads (NeoForge 1.21.1)
 
 Hold a lead and right-click a corpse's visible head, torso, arm or leg. One lead
 is consumed in survival; the rope attaches to the actual clicked surface point

@@ -1,15 +1,14 @@
 # Corpse persistence acceptance
 
-The opt-in fixture uses an isolated world and is excluded from release jars. In the repository root,
-prepare `forge/build/persistence-acceptance/eula.txt` and `server.properties` (bind to `127.0.0.1`).
-Copy your existing private `config/activeragdoll` into that directory.
+The opt-in NeoForge 1.21.1 fixture runs in `neoforge/build/persistence-acceptance/` and stays out of the release JAR. Use an isolated directory and bind `server-ip=127.0.0.1` in its `server.properties`. Start a dedicated server only after reviewing and accepting Minecraft’s EULA for that instance. The public build supplies the SDK.
 
-Run `./gradlew -p forge -PpersistenceAcceptance=write runServer`, followed by
-`./gradlew -p forge -PpersistenceAcceptance=read runServer`. Expect
-`acceptance-write.passed` and `acceptance-restart-and-chunk-reload.passed`.
-The fixture checks intact and severed corpses at both sizes, including equipment, appearance and lifetime.
+Run the two stages from the repository root, using the same world. Start with a fresh fixture directory or move old markers out of it first.
 
-For the missing-runtime case, move the library out of the fixture config and run the same command
-with `-PpersistenceAcceptance=missing-dll`. Expect `acceptance-missing-dll.passed`.
-Put the library back and run the read stage to confirm the corpses still restore. The fixture saves and
-shuts down after each stage. Clear markers from earlier runs before repeating.
+```powershell
+.\gradlew.bat -PpersistenceAcceptance=write runServer
+.\gradlew.bat -PpersistenceAcceptance=read runServer
+```
+
+Look for `acceptance-write.passed` and `acceptance-restart-and-chunk-reload.passed`. The fixture checks intact and severed corpses at both sizes, including equipment, appearance and lifetime. It saves and stops after each stage.
+
+The `missing-dll` stage expects a deliberately unavailable runtime. Deleting the cached DLL triggers automatic repair. Use the normal SDK cache tests to check repair, and the `failedRestorePreservesTheCorpseSnapshot` GameTest to check preservation after a failed restore.

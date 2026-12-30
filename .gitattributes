@@ -2,3 +2,10 @@ native-patches/*.patch text eol=lf
 native-patches/standalone/* text eol=lf
 # Preserve the original spacing in the pinned, hash-checked upstream table.
 native-patches/standalone/kv-own.txt whitespace=-blank-at-eol
+
+# Package the same text bytes on Windows and Unix checkouts.
+LICENSE text eol=lf
+THIRD_PARTY.md text eol=lf
+neoforge/src/main/resources/**/*.json text eol=lf
+neoforge/src/main/resources/**/*.toml text eol=lf
+neoforge/src/main/resources/pack.mcmeta text eol=lf

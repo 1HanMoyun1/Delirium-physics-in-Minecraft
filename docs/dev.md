@@ -1,41 +1,56 @@
-# Developing
+# Developing for Minecraft 1.21.1
 
-## Setup
+The `1.21.1` branch builds Active Ragdoll 0.4.1 for NeoForge 21.1.262 with ModDevGradle 2.0.152, Gradle 8.8 and JDK 21. The [Forge 1.20.1 branch](https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/tree/main) has its own build. The archived Fabric 1.20.1 build is isolated under `fabric/`.
 
-Forge 0.4.1 targets Minecraft 1.20.1. Its public JAR includes the Windows x64 physics engine. Fabric 0.3.1 is an older published build. Both source sets compile the same Minecraft-independent physics code.
+## Build
 
-Copy `tools/local.example.ps1` to the ignored `tools/local.ps1`. Set `JAVA_HOME` to a JDK (21 works) and `ACTIVERAGDOLL_JDK17` to a full JDK 17 for ForgeGradle. An ASCII `ACTIVERAGDOLL_GRADLE_HOME` helps on Windows. Run the public build from the project root in PowerShell.
+Use a full JDK 21. On Windows, you can copy `tools/local.example.ps1` to `tools/local.ps1` and set `JAVA_HOME` and an optional `ACTIVERAGDOLL_GRADLE_HOME`. Keep machine-specific paths in that ignored file. From the root in PowerShell, run
 
 ```powershell
-. .\tools\local.ps1
+if (Test-Path .\tools\local.ps1) { . .\tools\local.ps1 }
 if ($env:ACTIVERAGDOLL_GRADLE_HOME) { $env:GRADLE_USER_HOME = $env:ACTIVERAGDOLL_GRADLE_HOME }
-$jdk = "-Porg.gradle.java.installations.paths=$env:ACTIVERAGDOLL_JDK17"
-.\gradlew.bat -p forge assemble verifyPublicJar --console=plain $jdk
+.\gradlew.bat build --console=plain
 ```
 
-[Gradle](../forge/standalone-sdk.gradle) downloads and caches the [0.4.0 Windows x64 ZIP](https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/releases/download/v0.4.0/active-ragdoll-forge-0.4.0-windows-x64.zip) as a build dependency. To reuse an existing copy, provide its absolute path to the same task. Both paths check the pinned SHA-256 values of the original ZIP and its DLL. The SDK source archive is for rebuilding the native code.
+The output is `neoforge/build/libs/active-ragdoll-neoforge-1.21.1-0.4.1.jar`. Both `assemble` and `check` run `verifyPublicJar`. This checks the bundled library and notices and rejects private files, additional binaries and GameTest fixtures. `build` also runs JUnit. `.\tools\build-neoforge.ps1` is a Windows shortcut. Only the explicit `-Install` option copies the JAR to `ACTIVERAGDOLL_NEOFORGE_MODS`.
+
+[Gradle](../neoforge/standalone-sdk.gradle) fetches and caches the pinned [Windows x64 SDK bundle](https://github.com/SpringBridgee/Delirium-physics-in-Minecraft/releases/download/v0.4.0/active-ragdoll-forge-0.4.0-windows-x64.zip) at build time. The 0.4.0 bundle provides only the DLL and its notices. The game runs offline. To use an existing download, supply the original ZIP by absolute path. Both routes check the SHA-256 of the archive and DLL.
 
 ```powershell
 $sdkZip = 'C:\downloads\active-ragdoll-forge-0.4.0-windows-x64.zip'
-.\gradlew.bat -p forge assemble verifyPublicJar --console=plain $jdk "-PstandaloneSdkZip=$sdkZip"
+.\gradlew.bat build "-PstandaloneSdkZip=$sdkZip"
 ```
 
-The output is `forge/build/libs/active-ragdoll-forge-0.4.1.jar`. The `verifyPublicJar` task checks the reobfuscated JAR for the pinned library and required notices and rejects private files, additional native libraries and GameTest fixtures. The public build runs this check as part of both `assemble` and `check`.
+## Testing
 
-The PowerShell shortcut is `./tools/build-forge.ps1 -AssembleOnly`. Pass `-StandaloneSdkZip $sdkZip` to use the local ZIP. Omit `-AssembleOnly` to run the full Gradle build including tests.
+Use Windows x64 and an x86-64-v3 processor with AVX2 and FMA for the bundled engine. Keep development worlds separate from play instances. `runClient` uses `neoforge/run/`. The [persistence fixture](persistence-acceptance.md) has a separate opt-in directory.
 
-### Tests
+- `.\gradlew.bat test` runs the tests under `neoforge/src/test/` and `neoforge/src/bundledTest/`, including network codecs and SDK cache recovery.
+- `runGameTestServer` uses `neoforge/run-test/` by default. Choose a fresh absolute folder with `-PgameTestDirectory=...`. The server generates a flat world and the test fixture fixes the time at night. Only the main namespace runs by default. For all nine base namespaces use
 
-- **Forge JUnit** tests live in `forge/src/test`. Public builds also include `forge/src/bundledTest` for SDK extraction and cache checks. Use `-p forge test` in an ASCII checkout, or `compileTestJava` and the argument-file runner with the Forge test runtime classpath when the Gradle worker cannot resolve non-ASCII paths.
-- **Core tests** use the Fabric source set and its external SDK loader. Set `ACTIVERAGDOLL_CONFIG` in `tools/local.ps1` to a dedicated test directory containing only the [matching SDK](../native-patches/README.md) as `delirium_physics.dll` for a clean standalone run. Run `.\tools\run-tests.ps1` or select a class and method with `.\tools\run-tests.ps1 dev.ragdoll.nm.NmBodyTest stands`. The runner uses a Java argument file to handle non-ASCII paths on Chinese Windows. To test the [optional local profile](data-setup.md), use a separate directory and start a second JVM.
-- **Forge GameTests** use the bundled SDK by default. See the [Forge build](#forge-build-forge) section below. On a fresh run, check for `Delirium Physics 100 ready (standalone`, `Rig check: 0 problem(s)` and `Get-up: built-in keyframes`.
+```powershell
+$tests = 'activeragdoll,activeragdoll_equipment,activeragdoll_ascent,activeragdoll_swimming,activeragdoll_animation,activeragdoll_cleanup,activeragdoll_leads,activeragdoll_bloodflow,activeragdoll_recovery'
+.\gradlew.bat runGameTestServer "-PgameTestNamespaces=$tests" --console=plain
+```
+
+For integration coverage, put the NeoForge 1.21.1 builds of **TaCZ 1.2.0-hotfix2** and **Hundred Years War 0.8.1r-fix2** in the chosen test directory’s `mods/` subfolder. Run the extended suite separately.
+
+```powershell
+$full = "$tests,activeragdoll_tacz,activeragdoll_hyw"
+$gameDir = Join-Path $PWD 'neoforge\build\integration-world'
+.\gradlew.bat runGameTestServer "-PgameTestNamespaces=$full" "-PgameTestDirectory=$gameDir" --console=plain
+```
+
+The base run has 110 tests. The full run has 129, including the 110 base cases. Check the GameTest summary for zero failures. `failedRestorePreservesTheCorpseSnapshot` deliberately supplies a damaged snapshot and logs `Invalid full body snapshot`. A clean installation should report `Delirium Physics 100 ready (standalone`, `Rig check: 0 problem(s)` and `Get-up: built-in keyframes`.
+
+The historical `.\tools\run-tests.ps1` runner uses the Fabric project and its external SDK loader. Set `ACTIVERAGDOLL_CONFIG` to an isolated test folder containing the matching DLL for that runner.
 
 ## Delirium SDK
 
 - [Delirium Physics](https://github.com/PVCPC/delirium-physics) provides the C API in `crates/delirium-sdk/include/delirium_physics.h`. See [the patched SDK build](../native-patches/README.md) for the native additions. `NmLib.java` declares the functions used by the physics core.
-- Forge 0.4.1 reuses the 0.4.0 DLL built with the optimized dev profile. The [public loader](../forge/src/bundled/java/dev/ragdoll/nm/SdkLibrary.java) extracts it offline to `config/activeragdoll/natives/<SHA-256>/delirium_physics.dll`. It verifies the cache before loading, repairs a missing or damaged copy from the JAR and ignores `library=`. The optional exporter uses the same verified SDK in a separate library instance.
+- NeoForge 0.4.1 reuses the 0.4.0 DLL built with the optimized dev profile. The [public loader](../neoforge/src/bundled/java/dev/ragdoll/nm/SdkLibrary.java) extracts it offline to `config/activeragdoll/natives/<SHA-256>/delirium_physics.dll`. It verifies the cache before loading, repairs a missing or damaged copy from the JAR and ignores `library=`. The optional exporter uses the same verified SDK in a separate library instance.
 - The open profile initializes through `nm_build_standalone`. A complete local export uses the original loader. The SDK stores global state, so switching profiles requires a restart. Each profile has its own balance cache.
-- Fabric source builds (`.\gradlew.bat build -x test`) and private Forge builds compile the [external SDK loader](../src/local/java/dev/ragdoll/nm/SdkLibrary.java). It resolves `library=` relative to the configuration directory and defaults to `delirium_physics.dll`. The published Fabric 0.3.1 release still needs its matching SDK and local export. Keep the two loaders in separate game directories.
+- Historical Fabric builds (`.\gradlew.bat -p fabric build -x test`) compile the [external SDK loader](../src/local/java/dev/ragdoll/nm/SdkLibrary.java). It resolves `library=` relative to the configuration directory and defaults to `delirium_physics.dll`. The published Fabric 0.3.1 release still needs its matching SDK and local export. Keep the two loaders in separate game directories.
 - Pass native paths as UTF-8 byte arrays via `NmSystem.utf8`. JNA's default conversion can break non-ASCII paths.
 
 ### Get-up clips
@@ -44,21 +59,22 @@ The PowerShell shortcut is `./tools/build-forge.ps1 -AssembleOnly`. Pass `-Stand
 the skeleton from `playerped.rpf` (`player.wft`) and writes `nm\getup.txt`. It needs Delirium's repository checked out
 next to this one (`../delirium-physics`). Run `.\tools\getup-export\build-and-run.ps1 -Gta <GTAIV folder> -Config <config folder>`.
 
-## Code layout (`src/main/java/dev/ragdoll`)
+## Code layout
 
-| File | What it does |
-|---|---|
-| `nm/NmLib.java` | the JNA interface; declare a new SDK function here, signature as in the header |
-| `nm/NmSystem.java` | process-wide setup, profile selection, fitting, tuning, bone mapping and optional get-up clips |
-| `nm/McRig.java` | the Minecraft biped as a rig: 18 Mixamo-named bones, parents, bind pose, FK, render boxes |
-| `nm/NmBody.java` | one NM agent in its own small NM world: take-over, tick, terrain, hits, death, get-up, movers |
-| `nm/GetUpClips.java` | GTA IV's get-up clips retargeted to the Minecraft rig |
-| `nm/BlockMesh.java` | blocks to an outward-facing triangle mesh |
-| `body/BodyManager.java` | the server side: when to take a mob over, ticking, hand-back to vanilla, hits, deaths, players' boxes |
-| `body/BodyIO.java`, `body/Wounds.java` | terrain sampling and sync; arrows stuck in the body, bleeding |
-| `entity/RagdollEntity.java` | a corpse, or the `/ragdoll` test dummy |
-| `client/*`, `mixin/client/*` | drawing: head and body parts, bending limb meshes, stuck arrows; replacing the vanilla model while posed |
-| `RagdollMod.java` | mod id, start-up check, the `/ragdoll` commands |
+The shared core under `src/main/java/dev/ragdoll/` comprises `nm/`, `physics/`, `pose/` and `entity/PoseSource.java`. Keep it independent of Minecraft using `V3` and `Bounds`. The NeoForge implementation uses Mojang names under `neoforge/src/main/java/dev/ragdoll/forge/`. The Java package and mod ID `activeragdoll` are retained across branches.
+
+| Area | Responsibilities |
+| --- | --- |
+| `RagdollForge`, `*Options` | Registration, events, commands and settings |
+| `body/BodyManager`, `body/BodyIO` | Humanoid takeover, movement, impacts, terrain and recovery |
+| `body/DropWorld`, `body/ItemPhysics` | Rapier item simulation in 512-block regions and pickup |
+| `entity/` | Corpses, dummies and dropped equipment |
+| `net/Net` | NeoForge payload registration, stream codecs and distribution |
+| `client/` | Body and item rendering, wounds and configuration screens |
+| `compat/` | Optional TaCZ and Hundred Years War adapters |
+| `mixin/` | Hooks listed in `activeragdoll.mixins.json` and the optional `activeragdoll.{tacz,hyw}.mixins.json` configs gated by `requiredMods` |
+
+TaCZ rounds are grouped per body and tick by `GunHits`. Shotgun pellets produce one impulse. `BodyManager.catchBullets` also checks segments outside the upright vanilla hitbox so a prone body can still be hit. The soldier integration retains the existing model and loadout adapters and allows full-height steps during physical path following.
 
 ## Conventions (learned the hard way)
 
@@ -78,35 +94,4 @@ next to this one (`../delirium-physics`). Run `.\tools\getup-export\build-and-ru
 
 ## Data rules
 
-Keep all player exports, local DLLs, properties, caches and private builds out of the repository and public releases. The public Forge build takes its sole DLL and SDK notices from the verified release archive. The DLL includes three pinned [community replacements](../native-patches/standalone/README.md). See the [SDK source and licences](../THIRD_PARTY.md) for redistribution details.
-
-## Forge build (`forge/`)
-
-The Forge build targets 1.20.1 (47.2.18). The physics core (`nm/`, `physics/`, `pose/`, `entity/PoseSource`)
-is the Fabric build's own source, compiled into both: keep it free of Minecraft types (`pose/V3`, `pose/Bounds`
-stand in for `Vec3d` / `Box`). Everything Minecraft-facing for Forge is in `forge/src/main/java/dev/ragdoll/forge`,
-in Mojang's names.
-
-- **Build:** `.\tools\build-forge.ps1` (`-Install` copies the jar to `ACTIVERAGDOLL_FORGE_MODS`). Needs
-  `ACTIVERAGDOLL_JDK17` (a full JDK 17: ForgeGradle recompiles Minecraft with it) and, with a non-ASCII user folder,
-  `ACTIVERAGDOLL_GRADLE_HOME` (an ASCII path, e.g. a junction to `.gradle`): Java 17's launcher reads the worker
-  classpath in the system code page.
-- **GameTests** run in a dedicated throwaway game directory, `forge/run-test` by default. Use `.\gradlew.bat -p forge runGameTestServer --console=plain -PgameTestNamespaces=activeragdoll $jdk`. The same `-PstandaloneSdkZip` option works here. Override the directory with `-PgameTestDirectory=<absolute-path>`. For a fresh test directory Gradle copies [the flat world settings](../forge/gametest-server.properties) before startup. The roof keeps undead out of direct sunlight. Existing worlds and server settings are left alone. Pick a fresh test directory when upgrading from random underground test worlds. Never point it at a play instance.
-- Test `activeragdoll_swimming,activeragdoll_cleanup,activeragdoll_equipment` and `activeragdoll_animation,activeragdoll_ascent,activeragdoll_bloodflow,activeragdoll_leads,activeragdoll_recovery` as additional comma-separated namespace groups. The gun cases need a compatible TACZ JAR in `forge/libs`. For soldier coverage, load a development-mapped Hundred Years War build. Some optional compatibility cases skip without it and the ascent suite requires it.
-- **TACZ** (Timeless and Classics Zero, optional, reached by reflection in `compat/Tacz`): a bullet's damage goes
-  through the usual damage hook, then `body/GunHits` gathers the tick's bullets per body and applies GTA IV's weapon
-  reaction before the bodies step: the gun type picks the taskparams set, push and bullet force
-  (`NmBody.gunShot`); a shotgun's pellets become one `nm_agent_task_shotgun` blast (`NmBody.gunShotgun`, force
-  40-90: at GTA's 400 the pellets throw this body tens of metres). TACZ's headshot verdict aims the reaction at the
-  physical head. Bullets crossing a lying body (or a corpse) that miss the upright vanilla hitbox are caught by
-  `BodyManager.catchBullets`. The killing shot lands on the corpse.
-- **Private builds** use `.\tools\build-forge.ps1 -Private` or `-PprivateConfig=<folder>`. The directory must contain `activeragdoll.properties`. The script uses `ACTIVERAGDOLL_CONFIG` and optionally copies the result to `ACTIVERAGDOLL_PRIVATE_OUT`. Gradle packages the local files under `private-config/` in `*-private.jar`. At startup `BundledConfig` restores missing files before the external loader resolves the SDK. Keep this build on your own computer.
-- **Hit what you see (TACZ).** A ragdolled host's vanilla hitbox stays upright at the hips. The gun hurt event
-  checks ordinary rounds against the drawn body. `catchBullets` also checks each round's previous and upcoming
-  segments for hits outside the vanilla box. Explosive ammunition checks the drawn body during TACZ's own swept
-  collision, so TACZ can detonate it at the impact point. Corpses respond to gunfire and explosions through impulses
-  on the ragdoll.
-- **Neck grab:** GTA IV's shot reaction reaches for the wound. A head hit sends the hand to the head joint at the
-  jaw, which on Minecraft's big head reads as clutching the neck; GTA never shows it because its head hits kill.
-  `NmBody.keepHandsOffHeadWound` turns that reach off for living hosts hit in the head (test
-  `headShotDoesNotClutchTheNeck`). Forge leaves both arms free during the melee flinch and keeps the hit impulse and balance reaction.
+Keep all player exports, local DLLs, properties, caches and private builds out of the repository and public releases. The public NeoForge build takes its sole DLL and SDK notices from the verified release archive. The DLL includes three pinned [community replacements](../native-patches/standalone/README.md). See the [SDK source and licences](../THIRD_PARTY.md) for redistribution details.

@@ -1,0 +1,102 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.152'
+}
+
+version = project.mod_version
+group = project.maven_group
+base.archivesName = "${project.archives_base_name}-${project.minecraft_version}"
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+def gameTestDir = file(findProperty('gameTestDirectory') ?: 'run-test')
+def persistenceStage = findProperty('persistenceAcceptance')
+def testNamespaces = findProperty('gameTestNamespaces') ?: 'activeragdoll'
+
+neoForge {
+    version = project.neo_version
+    addModdingDependenciesTo(sourceSets.test)
+    runs {
+        client {
+            client()
+            gameDirectory = file('run')
+        }
+        if (persistenceStage) {
+            server {
+                server()
+                gameDirectory = file('build/persistence-acceptance')
+                systemProperty 'ragdoll.persistenceStage', persistenceStage.toString()
+                systemProperty 'activeragdoll.testSimulateWithoutPlayers', 'true'
+                programArgument '--nogui'
+            }
+        }
+        gameTestServer {
+            type = 'gameTestServer'
+            gameDirectory = gameTestDir
+            systemProperty 'neoforge.enabledGameTestNamespaces', testNamespaces
+            systemProperty 'activeragdoll.debugGuns', 'true'
+            systemProperty 'activeragdoll.testSimulateWithoutPlayers', 'true'
+        }
+    }
+    mods {
+        activeragdoll { sourceSet(sourceSets.main) }
+    }
+}
+
+tasks.named('runGameTestServer').configure {
+    doFirst {
+        gameTestDir.mkdirs()
+        def settings = new File(gameTestDir, 'server.properties')
+        if (!settings.exists()) settings.createNewFile()
+    }
+}
+
+// Physics and pose code is shared with the other loaders. The public SDK loader
+// is deliberately compiled instead of the external/private loader.
+sourceSets.main.java {
+    srcDirs '../src/main/java', 'src/bundled/java'
+    exclude 'dev/ragdoll/nm/BundledConfig.java'
+    include 'dev/ragdoll/nm/**', 'dev/ragdoll/physics/**', 'dev/ragdoll/pose/**',
+            'dev/ragdoll/entity/PoseSource.java', 'dev/ragdoll/forge/**'
+}
+if (persistenceStage) sourceSets.main.java.srcDir 'src/acceptance/java'
+sourceSets.main.resources.exclude 'private-config/**'
+
+repositories { mavenCentral() }
+dependencies {
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+processResources {
+    from('src/main/resources/data/activeragdoll/structure/walkway.nbt') { into 'data/activeragdoll_recovery/structure' }
+    from('src/main/resources/data/activeragdoll/structure/cliff.nbt') { into 'data/activeragdoll_equipment/structure' }
+    // Explicit namespaces keep optional mod integrations out of the base test count.
+    ['activeragdoll_tacz', 'activeragdoll_hyw'].each { namespace ->
+        from('src/main/resources/data/activeragdoll/structure') {
+            include 'empty5x5.nbt', 'walkway.nbt'
+            into 'data/' + namespace + '/structure'
+        }
+    }
+    inputs.property 'version', project.version
+    inputs.property 'minecraft_version', project.minecraft_version
+    inputs.property 'neo_version', project.neo_version
+    from([file('../LICENSE'), file('../THIRD_PARTY.md')]) { into 'META-INF' }
+    filesMatching('META-INF/neoforge.mods.toml') {
+        expand version: project.version, minecraft_version: project.minecraft_version, neo_version: project.neo_version
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 21
+    options.compilerArgs += ['-Xmaxerrs', '1000']
+}
+test { useJUnitPlatform() }
+jar {
+    manifest.attributes('Implementation-Title': project.name, 'Implementation-Version': project.version)
+    exclude 'dev/ragdoll/forge/test/**', 'dev/ragdoll/forge/**/*GameTest*.class'
+    exclude 'data/activeragdoll*/structure/**'
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+apply from: 'standalone-sdk.gradle'
